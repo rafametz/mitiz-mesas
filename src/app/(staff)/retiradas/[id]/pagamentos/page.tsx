@@ -130,6 +130,9 @@ export default async function PagamentosRetiradaPage({
           <SummaryField label="Subtotal" value={formatBRL(session.subtotalAmount)} />
           <SummaryField label="Taxa de serviço" value={formatBRL(session.serviceChargeAmount)} />
           <SummaryField label="Desconto" value={formatBRL(session.discountAmount)} />
+          {session.deliveryFeeAmount.greaterThan(0) && (
+            <SummaryField label="Taxa de entrega" value={formatBRL(session.deliveryFeeAmount)} />
+          )}
           <SummaryField label="Total" value={formatBRL(session.totalAmount)} />
           <SummaryField label="Pago" value={formatBRL(session.paidAmount)} />
           <SummaryField label="Saldo" value={formatBRL(session.balanceAmount)} emphasis />

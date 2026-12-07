@@ -48,6 +48,7 @@ export const billSummaryContentSchema = z.object({
   // "Nenhuma taxa aplicada ainda" já usado na tela de pagamentos.
   serviceCharge: z.string().nullable(),
   discount: z.string().nullable(),
+  deliveryFee: z.string().nullish(),
   total: z.string(),
   guestCount: z.number().int().positive(),
   // Valor de referência "total / pessoas", já formatado — pedido do
@@ -88,6 +89,7 @@ export function buildBillSummaryContent(
     subtotal: input.subtotal,
     serviceCharge: input.serviceCharge,
     discount: input.discount,
+    deliveryFee: input.deliveryFee ?? null,
     total: input.total,
     guestCount: input.guestCount,
     perPersonShare: input.perPersonShare,

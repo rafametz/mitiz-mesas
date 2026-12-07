@@ -124,6 +124,9 @@ export default async function RetiradaComandaPage({ params }: { params: Promise<
             value={formatBRL(session.discountAmount)}
             testId="resumo-desconto"
           />
+          {session.deliveryFeeAmount.greaterThan(0) && (
+            <SummaryField label="Taxa de entrega" value={formatBRL(session.deliveryFeeAmount)} />
+          )}
           <SummaryField label="Total" value={formatBRL(session.totalAmount)} testId="resumo-total" />
           <SummaryField label="Pago" value={formatBRL(session.paidAmount)} testId="resumo-pago" />
           <SummaryField
@@ -155,11 +158,19 @@ export default async function RetiradaComandaPage({ params }: { params: Promise<
                   <span className="tabular shrink-0 text-muted">{formatBRL(line.lineTotal)}</span>
                 </li>
               ))}
+              {session.deliveryFeeAmount.greaterThan(0) && (
+                <li className="flex items-baseline justify-between gap-3">
+                  <span className="text-ink">Taxa de entrega</span>
+                  <span className="tabular shrink-0 text-muted">
+                    {formatBRL(session.deliveryFeeAmount)}
+                  </span>
+                </li>
+              )}
             </ul>
             <div className="mt-2 flex items-baseline justify-between border-t border-line pt-2 text-sm font-semibold text-ink">
               <span>Total</span>
               <span className="tabular text-base">
-                {formatBRL(consolidatedSummary.total)}
+                {formatBRL(consolidatedSummary.total.add(session.deliveryFeeAmount))}
               </span>
             </div>
           </>

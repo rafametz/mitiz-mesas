@@ -6,8 +6,22 @@
   `20261207180000_cardapio_online_pedidos` aplicada. O recebimento de pedidos
   nasce desligado e é ligado em Administração, Cardápio online, Configurar
   pedidos.
-- **Falta validar**: o envio de um pedido real gravando no banco e a página
-  do pedido, com o recebimento ligado.
+- **Etapa 3**: publicada, com a migration
+  `20261207210000_pedidos_online_aceite` aplicada. O agente de impressão
+  precisa rodar a versão nova para o papel mostrar ENTREGA, endereço e
+  observação.
+  - Aceitar cria, numa transação, um atendimento de retirada (com endereço
+    quando for entrega), lança o pedido com os preços que o cliente viu e
+    imprime. Pagamento e fechamento continuam na comanda.
+  - `total = subtotal - desconto + taxa de serviço + taxa de entrega`.
+    Pagamento por item não cobre a taxa: o restante é pago por valor.
+  - Quem aceita ou recusa precisa de `orders.create` (garçom e
+    administrador). O perfil Caixa não vê a tela.
+  - Cancelar depois de aceito se faz na comanda; o status do pedido online
+    não é alterado junto.
+- **Falta validar** em uso real: impressão do pedido aceito, alerta em tempo
+  real e fechamento da comanda com a taxa. O aceite foi conferido contra o
+  banco dentro de uma transação desfeita (total igual ao visto pelo cliente).
 - **Ordem das categorias**: a mesma do cadastro (Administração, Categorias,
   Ordem de exibição), compartilhada com as telas de novo pedido e o PDV.
 - **Inspirado em cardápios de mercado** (2026-12-07): lista de categorias em

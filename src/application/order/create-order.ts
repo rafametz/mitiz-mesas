@@ -73,6 +73,11 @@ export type CreateOrderInput = {
   items: CreateOrderItemInput[];
 };
 
+export type AgreedPrice = {
+  unitPrice: Prisma.Decimal;
+  modifierDeltas: Map<string, Prisma.Decimal>;
+};
+
 const orderInclude = {
   items: { include: { modifiers: true, guest: true } },
 } satisfies Prisma.OrderInclude;
@@ -89,6 +94,10 @@ const orderInclude = {
 export async function createOrderInTx(
   tx: Prisma.TransactionClient,
   data: z.infer<typeof createOrderSchema>,
+  // Preços já combinados com o cliente (pedido online aceito depois de uma
+  // mudança de preço). Na mesma ordem de data.items. Fica fora do schema de
+  // propósito: nunca vem do navegador.
+  options: { agreedPrices?: AgreedPrice[] } = {},
 ) {
   // Idempotência (regra 18/19): mesma chave já usada -> devolve o
   // pedido existente em vez de duplicar ou dar erro.
@@ -232,7 +241,8 @@ export async function createOrderInTx(
       idempotencyKey: data.idempotencyKey,
       sentAt: new Date(),
       items: {
-        create: data.items.map((item) => {
+        create: data.items.map((item, index) => {
+          const agreed = options.agreedPrices?.[index];
           const product = productsById.get(item.productId)!;
           // Peso (PDV, produto `unit = "KG"`, validado acima): quantity
           // sempre 1, unitPrice vira o TOTAL congelado daquela pesagem
@@ -249,7 +259,7 @@ export async function createOrderInTx(
               : product.price;
           const unitPrice = weightQuantity
             ? weightUnitPrice.times(weightQuantity).toDecimalPlaces(2)
-            : product.price;
+            : (agreed?.unitPrice ?? product.price);
           return {
             productId: item.productId,
             sectorId: product.defaultSectorId,
@@ -268,7 +278,7 @@ export async function createOrderInTx(
                 return {
                   modifierId,
                   modifierNameAtOrder: modifier.name,
-                  priceDeltaAtOrder: modifier.priceDelta,
+                  priceDeltaAtOrder: agreed?.modifierDeltas.get(modifierId) ?? modifier.priceDelta,
                 };
               }),
             },
@@ -371,6 +381,44 @@ function isRetryableConflict(error: unknown): boolean {
   return false;
 }
 
+// Impressão e tempo real, depois da transação. Só quando o pedido foi de fato
+// criado agora: uma repetição idempotente (regra 18/19) não é uma mudança nova
+// pra avisar ninguém nem pra imprimir de novo. runAfterResponse (ver src/lib/)
+// garante que os dois rodem até o fim sem bloquear a resposta.
+export async function dispatchOrderEffects(result: Awaited<ReturnType<typeof createOrderInTx>>) {
+  if (!result.created) return;
+
+  const printJobParams = {
+    order: result.order,
+    restaurantId: result.restaurantId,
+    restaurantName: result.restaurantName,
+    header: result.header,
+    waiterName: result.waiterName,
+    responsibleName: result.responsibleName,
+  };
+  const channels = [
+    ...sessionRealtimeChannels(result.session),
+    ...result.sectorIds.map(sectorChannel),
+  ];
+
+  await runAfterResponse(async () => {
+    try {
+      await createPrintJobsForOrder(prisma, printJobParams);
+    } catch (error) {
+      // O pedido já está confirmado e válido — uma falha aqui significa que
+      // o setor não vai ter o ticket impresso desta vez. Fica registrado no
+      // log do servidor (Vercel > Logs) pra investigar; não existe hoje uma
+      // varredura automática de "pedido sem PrintJob" (CLAUDE.md seção 20
+      // pede estratégia de reprocessamento — a fila de impressão já tem
+      // reprocessar/reimprimir manual em /impressao, mas isso exige o
+      // PrintJob existir primeiro).
+      console.error(`[createOrder] falha ao criar PrintJob do pedido ${result.order.id}:`, error);
+    }
+  });
+
+  await runAfterResponse(() => publishChange(channels, "order.created"));
+}
+
 export async function createOrder(input: CreateOrderInput) {
   const data = createOrderSchema.parse(input);
 
@@ -378,47 +426,7 @@ export async function createOrder(input: CreateOrderInput) {
     try {
       const result = await runTransaction(data);
 
-      // Só dispara os dois quando este pedido foi de fato criado agora —
-      // uma repetição idempotente (regra 18/19) não é uma mudança nova
-      // pra avisar ninguém nem pra imprimir de novo; quem criou de
-      // verdade já fez isso. runAfterResponse (ver src/lib/) garante que
-      // os dois rodem até o fim mesmo depois da resposta já ter sido
-      // entregue ao garçom, sem bloquear a resposta em si.
-      if (result.created) {
-        const printJobParams = {
-          order: result.order,
-          restaurantId: result.restaurantId,
-          restaurantName: result.restaurantName,
-          header: result.header,
-          waiterName: result.waiterName,
-          responsibleName: result.responsibleName,
-        };
-        const channels = [
-          ...sessionRealtimeChannels(result.session),
-          ...result.sectorIds.map(sectorChannel),
-        ];
-
-        await runAfterResponse(async () => {
-          try {
-            await createPrintJobsForOrder(prisma, printJobParams);
-          } catch (error) {
-            // O pedido já está confirmado e válido — uma falha aqui
-            // significa que o setor não vai ter o ticket impresso desta
-            // vez. Fica registrado no log do servidor (Vercel > Logs)
-            // pra investigar; não existe hoje uma varredura automática
-            // de "pedido sem PrintJob" (CLAUDE.md seção 20 pede
-            // estratégia de reprocessamento — a fila de impressão já
-            // tem reprocessar/reimprimir manual em /impressao, mas isso
-            // exige o PrintJob existir primeiro).
-            console.error(
-              `[createOrder] falha ao criar PrintJob do pedido ${result.order.id}:`,
-              error,
-            );
-          }
-        });
-
-        await runAfterResponse(() => publishChange(channels, "order.created"));
-      }
+      await dispatchOrderEffects(result);
 
       return result.order;
     } catch (error) {

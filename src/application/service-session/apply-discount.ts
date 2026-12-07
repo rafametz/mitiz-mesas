@@ -91,6 +91,7 @@ export async function applyDiscount(
       discountAmount: amountApplied,
       serviceChargeAmount: session.serviceChargeAmount,
       paidAmount: session.paidAmount,
+      deliveryFeeAmount: session.deliveryFeeAmount,
     });
 
     return session;
@@ -143,6 +144,7 @@ export async function voidDiscount(discountId: string, actorUserId: string, reas
       discountAmount: ZERO,
       serviceChargeAmount: discount.serviceSession.serviceChargeAmount,
       paidAmount: discount.serviceSession.paidAmount,
+      deliveryFeeAmount: discount.serviceSession.deliveryFeeAmount,
     });
 
     return discount.serviceSession;

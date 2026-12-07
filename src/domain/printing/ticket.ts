@@ -38,6 +38,9 @@ export const ticketPickupHeaderSchema = z.object({
   // Já formatado ("20:00", America/Sao_Paulo) — mesmo racional de
   // meatPointLabel: quem decide formatação é o servidor, não o agente.
   requestedTimeLabel: z.string().nullable(),
+  // Pedido do cardápio online. `.nullish()`: tickets antigos não têm.
+  deliveryAddress: z.string().nullish(),
+  note: z.string().nullish(),
 });
 export type TicketPickupHeader = z.infer<typeof ticketPickupHeaderSchema>;
 

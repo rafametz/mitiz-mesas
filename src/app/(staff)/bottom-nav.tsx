@@ -9,11 +9,13 @@ import {
   History,
   Printer,
   Settings2,
+  Smartphone,
   UtensilsCrossed,
 } from "lucide-react";
 
 const ITEMS = [
   { href: "/mesas", label: "Atendimento", icon: UtensilsCrossed, show: "tables" as const },
+  { href: "/pedidos-online", label: "Online", icon: Smartphone, show: "online" as const },
   { href: "/reservas-assados", label: "Reservas", icon: Drumstick, show: "roasts" as const },
   { href: "/producao", label: "Produção", icon: ChefHat, show: "production" as const },
   { href: "/impressao", label: "Impressão", icon: Printer, show: "print" as const },
@@ -51,6 +53,8 @@ export function BottomNav({
   canPrintJobs,
   canViewHistory,
   canViewRoasts,
+  canHandleOnline,
+  waitingOnline,
 }: {
   isAdmin: boolean;
   canViewTables: boolean;
@@ -58,6 +62,8 @@ export function BottomNav({
   canPrintJobs: boolean;
   canViewHistory: boolean;
   canViewRoasts: boolean;
+  canHandleOnline: boolean;
+  waitingOnline: number;
 }) {
   const pathname = usePathname();
   const items = ITEMS.filter((item) => {
@@ -67,6 +73,7 @@ export function BottomNav({
     if (item.show === "print") return canPrintJobs;
     if (item.show === "history") return canViewHistory;
     if (item.show === "roasts") return canViewRoasts;
+    if (item.show === "online") return canHandleOnline;
     return true;
   });
 
@@ -100,7 +107,15 @@ export function BottomNav({
               }`}
               aria-current={isActive ? "page" : undefined}
             >
-              <Icon className="h-6 w-6" strokeWidth={isActive ? 2.25 : 1.75} />
+              <span className="relative">
+                <Icon className="h-6 w-6" strokeWidth={isActive ? 2.25 : 1.75} />
+                {item.show === "online" && waitingOnline > 0 && (
+                  <span className="tabular absolute -right-3 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-wine px-1 text-xs font-bold text-bg">
+                    {waitingOnline}
+                    <span className="sr-only"> aguardando aceite</span>
+                  </span>
+                )}
+              </span>
               {item.label}
             </Link>
           );

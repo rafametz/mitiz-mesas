@@ -1,4 +1,8 @@
 import { requireUser } from "@/application/auth/get-current-user";
+import { getCurrentRestaurant } from "@/application/restaurant/get-current-restaurant";
+import { prisma } from "@/lib/prisma";
+import { restaurantOnlineOrdersChannel } from "@/lib/realtime/channels";
+import { OnlineOrderAlert } from "./online-order-alert";
 import { hasPermission, PERMISSIONS } from "@/domain/auth/permissions";
 import { MitizMark } from "@/components/brand/mitiz-mark";
 import { BiometricLockScreen } from "@/components/auth/biometric-lock-screen";
@@ -17,6 +21,14 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const canViewRoasts = hasPermission(user.permissions, PERMISSIONS.ROASTS_VIEW);
   const canViewTables = hasPermission(user.permissions, PERMISSIONS.TABLES_VIEW);
 
+  const canHandleOnline = hasPermission(user.permissions, PERMISSIONS.ORDERS_CREATE);
+  const restaurant = canHandleOnline ? await getCurrentRestaurant() : null;
+  const waitingOnline = restaurant
+    ? await prisma.onlineOrder.count({
+        where: { restaurantId: restaurant.id, status: "RECEIVED" },
+      })
+    : 0;
+
   return (
     <BiometricLockScreen user={{ id: user.id, name: user.name, email: user.email }}>
       <div className="flex min-h-screen flex-col pb-20">
@@ -33,7 +45,12 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         <main id="conteudo" className="flex-1">
           {children}
         </main>
+        {restaurant && (
+          <OnlineOrderAlert channel={restaurantOnlineOrdersChannel(restaurant.id)} />
+        )}
         <BottomNav
+          canHandleOnline={canHandleOnline}
+          waitingOnline={waitingOnline}
           isAdmin={isAdmin}
           canViewTables={canViewTables}
           canProduction={canProduction}

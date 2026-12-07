@@ -5,6 +5,8 @@
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "order_item.cancellation_requested": "Cancelamento de item solicitado",
   "order_item.cancelled": "Item cancelado",
+  "online_order.accepted": "Pedido online aceito",
+  "online_order.rejected": "Pedido online recusado",
   "discount.applied": "Desconto aplicado",
   "discount.voided": "Desconto anulado",
   "order_item.weight_price_override": "Preço por quilo alterado no lançamento",

@@ -67,7 +67,7 @@ export default async function RetiradasPage() {
               <div className="flex flex-1 flex-col gap-2 p-3.5">
                 <div className="flex items-start justify-between gap-2">
                   <span className="text-lg font-semibold text-ink">
-                    Retirada #{session.pickupNumber}
+                    {session.deliveryAddress ? "Entrega" : "Retirada"} #{session.pickupNumber}
                   </span>
                   <StatusBadge tone={tone}>
                     {SERVICE_SESSION_STATUS_LABELS[session.status]}

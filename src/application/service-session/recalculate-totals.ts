@@ -1,11 +1,15 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
-import { sumDecimals, toDecimal, ZERO } from "@/lib/money";
+import { sumDecimals, toDecimal } from "@/lib/money";
+import { sessionTotals } from "@/domain/service-session/totals";
 
 type KnownSessionAmounts = {
   discountAmount: Prisma.Decimal | string | number;
   serviceChargeAmount: Prisma.Decimal | string | number;
   paidAmount: Prisma.Decimal | string | number;
+  // Definida na aceitação do pedido online e nunca alterada depois; os
+  // chamadores só repassam o valor atual.
+  deliveryFeeAmount: Prisma.Decimal | string | number;
 };
 
 // Recalcula os valores em cache da comanda (CLAUDE.md — ServiceSession
@@ -58,10 +62,13 @@ export async function recalculateSessionTotals(
   const serviceChargeAmount = toDecimal(amounts.serviceChargeAmount);
   const paidAmount = toDecimal(amounts.paidAmount);
 
-  const totalAmount = subtotalAmount.sub(discountAmount).add(serviceChargeAmount);
-  const balanceAmount = totalAmount.sub(paidAmount).lessThan(ZERO)
-    ? ZERO
-    : totalAmount.sub(paidAmount);
+  const { totalAmount, balanceAmount } = sessionTotals({
+    subtotalAmount,
+    discountAmount,
+    serviceChargeAmount,
+    deliveryFeeAmount: amounts.deliveryFeeAmount,
+    paidAmount,
+  });
 
   await tx.serviceSession.update({
     where: { id: serviceSessionId },

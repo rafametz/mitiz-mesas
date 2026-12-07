@@ -83,6 +83,9 @@ export async function createBillSummaryPrintJob(serviceSessionId: string) {
       ? formatBRL(session.serviceChargeAmount)
       : null,
     discount: session.discountAmount.greaterThan(0) ? formatBRL(session.discountAmount) : null,
+    deliveryFee: session.deliveryFeeAmount.greaterThan(0)
+      ? formatBRL(session.deliveryFeeAmount)
+      : null,
     total: formatBRL(session.totalAmount),
     guestCount: session.guestCount,
     perPersonShare,

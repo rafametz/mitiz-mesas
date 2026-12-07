@@ -445,6 +445,7 @@ export async function registerPaymentInTx(
     discountAmount: session.discountAmount,
     serviceChargeAmount: session.serviceChargeAmount,
     paidAmount,
+    deliveryFeeAmount: session.deliveryFeeAmount,
   });
 
   return { payment, created: true as const, session };
@@ -542,6 +543,7 @@ export async function voidPayment(paymentId: string, actorUserId: string, reason
       discountAmount: payment.serviceSession.discountAmount,
       serviceChargeAmount: payment.serviceSession.serviceChargeAmount,
       paidAmount,
+      deliveryFeeAmount: payment.serviceSession.deliveryFeeAmount,
     });
 
     return payment.serviceSession;

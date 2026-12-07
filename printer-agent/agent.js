@@ -82,10 +82,19 @@ function formatWeightKg(kg) {
 function printPickupOrTableHeader(content) {
   if (content.pickup) {
     printer.bold(true);
-    printer.println(`RETIRADA #${content.pickup.number}`);
+    const kind = content.pickup.deliveryAddress ? "ENTREGA" : "RETIRADA";
+    printer.println(`${kind} #${content.pickup.number}`);
     printer.bold(false);
     printer.println(`Cliente: ${content.pickup.customerName}`);
     if (content.pickup.customerPhone) printer.println(`Telefone: ${content.pickup.customerPhone}`);
+    if (content.pickup.deliveryAddress) {
+      printer.println(`Endereco: ${content.pickup.deliveryAddress}`);
+    }
+    if (content.pickup.note) {
+      printer.bold(true);
+      printer.println(`OBS: ${content.pickup.note}`);
+      printer.bold(false);
+    }
     if (content.pickup.requestedTimeLabel) {
       printer.println(`Horario retirada: ${content.pickup.requestedTimeLabel}`);
     }
@@ -127,6 +136,7 @@ function renderBillSummary(content) {
   printer.leftRight("Subtotal", content.subtotal);
   if (content.serviceCharge) printer.leftRight("Taxa de servico", content.serviceCharge);
   if (content.discount) printer.leftRight("Desconto", content.discount);
+  if (content.deliveryFee) printer.leftRight("Taxa de entrega", content.deliveryFee);
   printer.bold(true);
   printer.leftRight("TOTAL", content.total);
   printer.bold(false);

@@ -43,7 +43,7 @@ export default async function RetiradaLayout({
           <div className="flex items-center gap-2">
             <PickupBackButton pickupId={id} />
             <h1 className="text-xl font-semibold text-ink">
-              Retirada #{session.pickupNumber}
+              {session.deliveryAddress ? "Entrega" : "Retirada"} #{session.pickupNumber}
             </h1>
             <StatusBadge tone={SERVICE_SESSION_STATUS_TONE[session.status]}>
               {SERVICE_SESSION_STATUS_LABELS[session.status]}
@@ -66,6 +66,9 @@ export default async function RetiradaLayout({
             )}
             <span>há {formatElapsed(session.openedAt)} · {session.waiter.name}</span>
           </div>
+          {session.deliveryAddress && (
+            <p className="ml-7 text-sm text-ink">{session.deliveryAddress}</p>
+          )}
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {canAccessClosing && (

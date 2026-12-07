@@ -42,6 +42,11 @@ export function restaurantRoastReservationsChannel(restaurantId: string): string
   return `restaurant:${restaurantId}:roast-reservations`;
 }
 
+// Pedidos do cardápio online: aviso de pedido novo e mudança de status.
+export function restaurantOnlineOrdersChannel(restaurantId: string): string {
+  return `restaurant:${restaurantId}:online-orders`;
+}
+
 // Nome do evento de broadcast em todos os canais acima. Um só nome — o
 // payload carrega só um `type` textual (ex.: "table.opened",
 // "order.created"), nunca dado de negócio (ver src/lib/realtime/publish.ts).

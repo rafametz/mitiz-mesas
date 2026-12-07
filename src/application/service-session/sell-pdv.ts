@@ -171,6 +171,7 @@ export async function sellPdvInTx(
       discountAmount: amountApplied,
       serviceChargeAmount: sessionForDiscount.serviceChargeAmount,
       paidAmount: sessionForDiscount.paidAmount,
+      deliveryFeeAmount: sessionForDiscount.deliveryFeeAmount,
     });
   }
 

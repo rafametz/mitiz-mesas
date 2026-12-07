@@ -13,7 +13,7 @@ export type TicketHeaderFields = { tableNumber: string | null; pickup: TicketPic
 export function buildTicketHeader(
   session: Pick<
     ServiceSession,
-    "type" | "customerName" | "customerPhone" | "requestedAt" | "pickupNumber"
+    "type" | "customerName" | "customerPhone" | "requestedAt" | "pickupNumber" | "deliveryAddress"
   >,
   tableNumber: string | null,
 ): TicketHeaderFields {
@@ -28,6 +28,7 @@ export function buildTicketHeader(
         customerName: session.customerName ?? "",
         customerPhone: session.customerPhone,
         requestedTimeLabel: session.requestedAt ? formatTime(session.requestedAt) : null,
+        deliveryAddress: session.deliveryAddress,
       },
     };
   }

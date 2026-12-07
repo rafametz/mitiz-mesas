@@ -83,6 +83,7 @@ export async function applyServiceCharge(
       discountAmount: session.discountAmount,
       serviceChargeAmount: amountApplied,
       paidAmount: session.paidAmount,
+      deliveryFeeAmount: session.deliveryFeeAmount,
     });
 
     return session;

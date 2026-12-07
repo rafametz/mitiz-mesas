@@ -329,6 +329,8 @@ model User {
   productImportBatches ProductImportBatch[]
   combinedCheckouts    CombinedCheckout[]
 
+  handledOnlineOrders OnlineOrder[] @relation("OnlineOrderHandler")
+
   @@index([restaurantId])
   @@map("users")
 }
@@ -527,6 +529,12 @@ model ServiceSession {
   paidAmount          Decimal @default(0) @db.Decimal(10, 2)
   balanceAmount       Decimal @default(0) @db.Decimal(10, 2)
 
+  // Pedido do cardápio online com entrega: vira atendimento PICKUP, com o
+  // endereço preenchido (é o que diferencia entrega de retirada) e a taxa
+  // somada no total. A taxa é congelada na aceitação.
+  deliveryAddress   String?
+  deliveryFeeAmount Decimal @default(0) @db.Decimal(10, 2)
+
   openedAt     DateTime  @default(now()) @db.Timestamptz(6)
   closedAt     DateTime? @db.Timestamptz(6)
   cancelledAt  DateTime? @db.Timestamptz(6)
@@ -545,6 +553,7 @@ model ServiceSession {
   discounts      Discount[]
   serviceCharges ServiceCharge[]
   printJobs      PrintJob[]
+  onlineOrder    OnlineOrder?
 
   @@unique([restaurantId, pickupNumber])
   @@index([restaurantId, type])
@@ -813,7 +822,7 @@ model ProductModifier {
   active     Boolean @default(true)
   sortOrder  Int     @default(0)
 
-  group              ProductModifierGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  group              ProductModifierGroup      @relation(fields: [groupId], references: [id], onDelete: Cascade)
   orderItemModifiers OrderItemModifier[]
   onlineModifiers    OnlineOrderItemModifier[]
 
@@ -1421,11 +1430,19 @@ model OnlineOrder {
   // Hash do IP, só para limitar abuso. O IP em si nunca é gravado.
   ipHash String?
 
+  // Preenchidos quando a equipe responde. O atendimento nasce na aceitação.
+  serviceSessionId String?   @unique
+  handledById      String?
+  handledAt        DateTime? @db.Timestamptz(6)
+  rejectionReason  String?
+
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
 
-  restaurant Restaurant        @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
-  items      OnlineOrderItem[]
+  restaurant     Restaurant        @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  serviceSession ServiceSession?   @relation(fields: [serviceSessionId], references: [id], onDelete: Restrict)
+  handledBy      User?             @relation("OnlineOrderHandler", fields: [handledById], references: [id], onDelete: Restrict)
+  items          OnlineOrderItem[]
 
   @@unique([restaurantId, number])
   @@index([restaurantId, status])

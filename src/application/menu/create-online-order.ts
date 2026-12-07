@@ -7,6 +7,9 @@ import { getCurrentRestaurant } from "@/application/restaurant/get-current-resta
 import { orderTotal, priceCart } from "@/domain/menu/cart";
 import { checkoutSchema, isCash, type CheckoutInput } from "@/domain/menu/checkout";
 import { formatBRL, toDecimal } from "@/lib/money";
+import { restaurantOnlineOrdersChannel } from "@/lib/realtime/channels";
+import { publishChange } from "@/lib/realtime/publish";
+import { runAfterResponse } from "@/lib/run-after-response";
 import { prisma } from "@/lib/prisma";
 
 /** Erro com mensagem pensada para o cliente. */
@@ -160,7 +163,11 @@ export async function createOnlineOrder(
 
   for (let attempt = 1; ; attempt++) {
     try {
-      return await create();
+      const created = await create();
+      await runAfterResponse(() =>
+        publishChange([restaurantOnlineOrdersChannel(restaurant.id)], "online_order.created"),
+      );
+      return created;
     } catch (error) {
       if (!isRetryableConflict(error)) throw error;
       const duplicate = await findExisting();

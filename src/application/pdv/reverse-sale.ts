@@ -131,6 +131,7 @@ export async function reversePdvSale(pdvSessionId: string, actorUserId: string, 
         discountAmount: ZERO,
         serviceChargeAmount: ZERO,
         paidAmount: ZERO,
+        deliveryFeeAmount: ZERO,
       });
 
       // recalculateSessionTotals grava os valores zerados no banco mas
