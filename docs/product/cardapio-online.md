@@ -8,6 +8,8 @@
   pedidos.
 - **Falta validar**: o envio de um pedido real gravando no banco e a página
   do pedido, com o recebimento ligado.
+- **Ordem das categorias**: a mesma do cadastro (Administração, Categorias,
+  Ordem de exibição), compartilhada com as telas de novo pedido e o PDV.
 - **Inspirado em cardápios de mercado** (2026-12-07): lista de categorias em
   um toque, categoria ativa acompanhando a rolagem, carrossel de novidades e
   botão de compartilhar. Ficaram de fora: aviso automático de horário, aba

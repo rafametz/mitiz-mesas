@@ -17,6 +17,26 @@ export function formatPhone(digits: string): string {
   return match ? `(${match[1]}) ${match[2]}-${match[3]}` : digits;
 }
 
+/**
+ * Máscara aplicada enquanto o cliente digita. Os separadores só entram quando
+ * há dígito depois deles, senão o apagar travaria neles.
+ */
+export function maskPhone(value: string): string {
+  let digits = value.replace(/\D/g, "");
+  // Preenchimento automático e colagem costumam trazer o código do país.
+  const hasCountryCode = value.trim().startsWith("+55") || digits.length >= 13;
+  if (hasCountryCode && digits.startsWith("55")) digits = digits.slice(2);
+  digits = digits.slice(0, 11);
+
+  if (!digits) return "";
+  if (digits.length <= 2) return `(${digits}`;
+  const area = `(${digits.slice(0, 2)}) `;
+  const local = digits.slice(2);
+  if (local.length <= 4) return area + local;
+  const split = digits.length === 11 ? 5 : 4;
+  return `${area}${local.slice(0, split)}-${local.slice(split)}`;
+}
+
 const addressSchema = z.object({
   street: required(120, "Informe a rua."),
   streetNumber: required(20, "Informe o número (ou S/N)."),

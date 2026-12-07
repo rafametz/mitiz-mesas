@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { modifierSelectionError, orderTotal, priceCart } from "@/domain/menu/cart";
-import { checkoutSchema, normalizePhone, type CheckoutInput } from "@/domain/menu/checkout";
+import { checkoutSchema, maskPhone, normalizePhone, type CheckoutInput } from "@/domain/menu/checkout";
 import type { MenuCategory, MenuProduct } from "@/domain/menu/public-menu";
 import { buildOrderMessage, whatsappUrl } from "@/domain/menu/whatsapp-message";
 
@@ -142,5 +142,27 @@ describe("mensagem do WhatsApp", () => {
     expect(whatsappUrl("5543999990000", "a b&c")).toBe(
       "https://wa.me/5543999990000?text=a%20b%26c",
     );
+  });
+});
+
+describe("máscara de telefone", () => {
+  it("formata enquanto o cliente digita", () => {
+    expect(maskPhone("4")).toBe("(4");
+    expect(maskPhone("43")).toBe("(43");
+    expect(maskPhone("439")).toBe("(43) 9");
+    expect(maskPhone("4333334444")).toBe("(43) 3333-4444");
+    expect(maskPhone("43991719477")).toBe("(43) 99171-9477");
+  });
+
+  it("permite apagar até o fim", () => {
+    expect(maskPhone("(43) ")).toBe("(43");
+    expect(maskPhone("(4")).toBe("(4");
+    expect(maskPhone("(")).toBe("");
+  });
+
+  it("trata código do país sem confundir com o DDD 55", () => {
+    expect(maskPhone("+55 43 99171-9477")).toBe("(43) 99171-9477");
+    expect(maskPhone("5543991719477")).toBe("(43) 99171-9477");
+    expect(maskPhone("(55) 99999-00001")).toBe("(55) 99999-0000");
   });
 });

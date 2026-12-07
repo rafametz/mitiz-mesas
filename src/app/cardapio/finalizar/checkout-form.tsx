@@ -11,7 +11,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { IconButton } from "@/components/ui/icon-button";
 import { inputBaseClass } from "@/components/ui/input";
 import { orderTotal, priceCart } from "@/domain/menu/cart";
-import { isCash, type Address } from "@/domain/menu/checkout";
+import { isCash, maskPhone, type Address } from "@/domain/menu/checkout";
 import type { MenuCategory } from "@/domain/menu/public-menu";
 import { formatBRL, toDecimal } from "@/lib/money";
 import { QuantityControl } from "../quantity-control";
@@ -119,7 +119,7 @@ export function CheckoutForm({
     const saved = readSaved();
     if (!saved) return;
     setName(saved.name ?? "");
-    setPhone(saved.phone ?? "");
+    setPhone(maskPhone(saved.phone ?? ""));
     setEmail(saved.email ?? "");
     if (saved.address) {
       setSavedAddress(saved.address);
@@ -283,7 +283,7 @@ export function CheckoutForm({
           <Field
             label="Telefone com DDD"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => setPhone(maskPhone(e.target.value))}
             type="tel"
             autoComplete="tel"
             maxLength={30}
