@@ -13,6 +13,8 @@ export type MenuProduct = {
     id: string;
     name: string;
     required: boolean;
+    minSelect: number;
+    maxSelect: number;
     modifiers: { id: string; name: string; priceDelta: string }[];
   }[];
 };

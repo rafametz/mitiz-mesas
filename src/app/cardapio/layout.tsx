@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { MitizMark } from "@/components/brand/mitiz-mark";
+import { ShareButton } from "./share-button";
 
 const TITLE = "Cardápio · MITIZ Boutique de Carnes";
 const DESCRIPTION = "Lanches, porções e bebidas da MITIZ Boutique de Carnes.";
@@ -23,6 +24,7 @@ export default function CardapioLayout({ children }: { children: React.ReactNode
             <p className="font-brand text-2xl font-semibold leading-tight text-bg">MITIZ</p>
             <p className="text-sm text-gold-light">Boutique de Carnes</p>
           </div>
+          <ShareButton />
         </div>
       </header>
       {children}

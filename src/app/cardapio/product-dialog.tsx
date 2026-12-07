@@ -2,19 +2,23 @@
 
 import { useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
+import type { CartLine } from "@/domain/menu/cart";
 import type { MenuProduct } from "@/domain/menu/public-menu";
 import { formatBRL } from "@/lib/money";
+import { AddToCart } from "./add-to-cart";
 import { formatMenuPrice } from "./product-card";
 
 // Detalhe do produto: folha inferior no celular, janela centralizada no
 // desktop. <dialog> nativo, mesmo racional de ConfirmDialog (foco preso e Esc
-// de graça).
+// de graça). Sem `onAdd`, é só consulta (loja não está recebendo pedidos).
 export function ProductDialog({
   product,
   onClose,
+  onAdd,
 }: {
   product: MenuProduct | null;
   onClose: () => void;
+  onAdd?: (line: CartLine) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -25,6 +29,9 @@ export function ProductDialog({
     if (product && !dialog.open) dialog.showModal();
     if (!product && dialog.open) dialog.close();
   }, [product]);
+
+  // Venda por peso não entra na sacola: o valor só existe depois de pesar.
+  const canAdd = Boolean(onAdd && product?.available && product.unit !== "KG");
 
   return (
     <dialog
@@ -59,31 +66,30 @@ export function ProductDialog({
             {product.description && <p className="text-muted">{product.description}</p>}
             <p className="tabular text-lg font-semibold text-ink">{formatMenuPrice(product)}</p>
             {!product.available && <p className="font-semibold text-wine">Esgotado no momento</p>}
-            {product.modifierGroups
-              .filter((group) => group.modifiers.length > 0)
-              .map((group) => (
-                <div key={group.id} className="border-t border-line pt-3">
-                  <h3 className="font-semibold text-ink">
-                    {group.name}
-                    {group.required && (
-                      <span className="font-normal text-muted"> · escolha obrigatória</span>
-                    )}
-                  </h3>
-                  <ul className="mt-1 flex flex-col gap-1 text-sm">
-                    {group.modifiers.map((modifier) => (
-                      <li key={modifier.id} className="flex justify-between gap-3">
-                        <span className="text-muted">{modifier.name}</span>
-                        {Number(modifier.priceDelta) !== 0 && (
-                          <span className="tabular text-ink">
-                            {Number(modifier.priceDelta) > 0 && "+ "}
-                            {formatBRL(modifier.priceDelta)}
-                          </span>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
+            {canAdd && onAdd ? (
+              <AddToCart key={product.id} product={product} onAdd={onAdd} />
+            ) : (
+              product.modifierGroups
+                .filter((group) => group.modifiers.length > 0)
+                .map((group) => (
+                  <div key={group.id} className="border-t border-line pt-3">
+                    <h3 className="font-semibold text-ink">{group.name}</h3>
+                    <ul className="mt-1 flex flex-col gap-1 text-sm">
+                      {group.modifiers.map((modifier) => (
+                        <li key={modifier.id} className="flex justify-between gap-3">
+                          <span className="text-muted">{modifier.name}</span>
+                          {Number(modifier.priceDelta) !== 0 && (
+                            <span className="tabular text-ink">
+                              {Number(modifier.priceDelta) > 0 && "+ "}
+                              {formatBRL(modifier.priceDelta)}
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))
+            )}
           </div>
         </div>
       )}

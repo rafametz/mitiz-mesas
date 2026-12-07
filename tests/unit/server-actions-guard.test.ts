@@ -8,7 +8,12 @@ import { describe, expect, it } from "vitest";
 const APP_DIR = path.resolve(__dirname, "../../src/app");
 const GUARD = /await (requirePermission|requireAnyPermission|requireUser)\b/;
 // Ações que precisam funcionar sem sessão.
-const WITHOUT_SESSION = new Set(["login/actions.ts:signIn", "login/actions.ts:signOut"]);
+const WITHOUT_SESSION = new Set([
+  "login/actions.ts:signIn",
+  "login/actions.ts:signOut",
+  // Envio do pedido pelo cliente do cardápio online, que não tem conta.
+  "cardapio/finalizar/actions.ts:sendOnlineOrder",
+]);
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

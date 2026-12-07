@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ExternalLink, ImageOff, Star } from "lucide-react";
+import { ExternalLink, ImageOff, Settings, Star } from "lucide-react";
 import { getCurrentRestaurant } from "@/application/restaurant/get-current-restaurant";
 import { SubmitButton } from "@/components/form/submit-button";
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,10 @@ export default async function CardapioAdminPage() {
     },
   });
 
+  const settings = await prisma.onlineStoreSettings.findUnique({
+    where: { restaurantId: restaurant.id },
+    select: { acceptingOrders: true },
+  });
   const products = categories.flatMap((category) => category.products);
   const published = products.filter((product) => product.onlineVisible);
   const withoutImage = published.filter((product) => !product.imageUrl).length;
@@ -51,6 +55,17 @@ export default async function CardapioAdminPage() {
           </Button>
         }
       />
+
+      <Card className="flex flex-wrap items-center justify-between gap-3">
+        <p className="font-semibold text-ink">
+          {settings?.acceptingOrders
+            ? "Recebendo pedidos pelo site"
+            : "Pedidos desligados: o cardápio está só como vitrine"}
+        </p>
+        <Button href="/admin/cardapio/configuracoes" variant="secondary">
+          <Settings className="h-4 w-4" /> Configurar pedidos
+        </Button>
+      </Card>
 
       {products.length === 0 && (
         <EmptyState title="Cadastre produtos para montar o cardápio online." />

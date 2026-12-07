@@ -29,7 +29,7 @@ export function ProductCard({ product, onSelect }: { product: MenuProduct; onSel
           src={product.imageUrl}
           alt=""
           loading="lazy"
-          className={`h-24 w-24 shrink-0 rounded-control object-cover ${
+          className={`h-28 w-28 shrink-0 rounded-control object-cover ${
             product.available ? "" : "opacity-50 grayscale"
           }`}
         />

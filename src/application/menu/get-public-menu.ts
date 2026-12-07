@@ -38,6 +38,8 @@ export async function getPublicMenu(): Promise<MenuCategory[]> {
               id: true,
               name: true,
               required: true,
+              minSelect: true,
+              maxSelect: true,
               modifiers: {
                 where: { active: true },
                 orderBy: { sortOrder: "asc" },

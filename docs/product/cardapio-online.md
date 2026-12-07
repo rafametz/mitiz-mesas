@@ -1,7 +1,17 @@
 # Cardápio online e delivery próprio
 
 - **Status**: aprovado em 2026-12-07. Etapa 1 implementada e publicada, com
-  a migration `20261207120000_cardapio_online_produto` aplicada.
+  a migration `20261207120000_cardapio_online_produto` aplicada. Etapa 2
+  publicada, com a migration
+  `20261207180000_cardapio_online_pedidos` aplicada. O recebimento de pedidos
+  nasce desligado e é ligado em Administração, Cardápio online, Configurar
+  pedidos.
+- **Falta validar**: o envio de um pedido real gravando no banco e a página
+  do pedido, com o recebimento ligado.
+- **Inspirado em cardápios de mercado** (2026-12-07): lista de categorias em
+  um toque, categoria ativa acompanhando a rolagem, carrossel de novidades e
+  botão de compartilhar. Ficaram de fora: aviso automático de horário, aba
+  "Pedidos" (cabe na etapa 4) e tema escuro.
 - **Pendência**: o cardápio ainda herda o `manifest.webmanifest` do app
   interno (o Service Worker já não é registrado ali).
 - **Escopo**: o `CLAUDE.md` §4 deixa delivery e autoatendimento fora do MVP.

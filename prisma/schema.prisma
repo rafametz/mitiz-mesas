@@ -245,6 +245,8 @@ model Restaurant {
   productImportBatches ProductImportBatch[]
   combinedCheckouts    CombinedCheckout[]
   scaleBarcodeConfig   ScaleBarcodeConfig?
+  onlineStoreSettings  OnlineStoreSettings?
+  onlineOrders         OnlineOrder[]
 
   @@map("restaurants")
 }
@@ -708,6 +710,7 @@ model Product {
   modifierGroups ProductModifierGroup[]
   orderItems     OrderItem[]
   importRows     ProductImportRow[]
+  onlineItems    OnlineOrderItem[]
 
   @@unique([restaurantId, sku])
   @@unique([restaurantId, barcode])
@@ -812,6 +815,7 @@ model ProductModifier {
 
   group              ProductModifierGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
   orderItemModifiers OrderItemModifier[]
+  onlineModifiers    OnlineOrderItemModifier[]
 
   @@map("product_modifiers")
 }
@@ -1339,4 +1343,125 @@ model RoastReservationItem {
   @@index([reservationId])
   @@index([roastProductionId])
   @@map("roast_reservation_items")
+}
+
+// ---------------------------------------------------------------------------
+// Cardápio online: pedidos feitos pelo cliente (docs/product/cardapio-online.md).
+// Tabelas próprias de propósito: entrada pública nunca grava direto em
+// ServiceSession/Order. Nada chega à cozinha ou ao caixa sem aceite da equipe.
+// ---------------------------------------------------------------------------
+
+enum OnlineOrderStatus {
+  RECEIVED
+  ACCEPTED
+  IN_PREPARATION
+  READY
+  OUT_FOR_DELIVERY
+  COMPLETED
+  REJECTED
+  CANCELLED
+}
+
+enum OnlineFulfillment {
+  DELIVERY
+  PICKUP
+}
+
+model OnlineStoreSettings {
+  id              String   @id @default(cuid())
+  restaurantId    String   @unique
+  // Chave manual "recebendo pedidos". Desligada, o cardápio é só vitrine.
+  acceptingOrders Boolean  @default(false)
+  // Só dígitos, com código do país (ex.: 55 + DDD + número).
+  whatsappNumber  String?
+  deliveryEnabled Boolean  @default(true)
+  deliveryFee     Decimal  @default(0) @db.Decimal(10, 2)
+  minOrderAmount  Decimal  @default(0) @db.Decimal(10, 2)
+  notice          String?
+  createdAt       DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(6)
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@map("online_store_settings")
+}
+
+model OnlineOrder {
+  id             String            @id @default(cuid())
+  restaurantId   String
+  // Sequencial por restaurante, é o número que cliente e equipe falam.
+  number         Int
+  // Aleatório e não adivinhável: é o que dá acesso à página do pedido.
+  trackingToken  String            @unique
+  idempotencyKey String            @unique
+  status         OnlineOrderStatus @default(RECEIVED)
+  fulfillment    OnlineFulfillment
+
+  customerName  String
+  customerPhone String
+  customerEmail String?
+
+  // Só preenchidos em entrega.
+  street       String?
+  streetNumber String?
+  complement   String?
+  neighborhood String?
+  reference    String?
+
+  // Forma de pagamento informada pelo cliente (nada é cobrado aqui). Nome
+  // congelado, sem vínculo com Payment.
+  paymentMethodName String
+  changeFor         Decimal? @db.Decimal(10, 2)
+  notes             String?
+
+  subtotalAmount    Decimal @db.Decimal(10, 2)
+  deliveryFeeAmount Decimal @db.Decimal(10, 2)
+  totalAmount       Decimal @db.Decimal(10, 2)
+
+  // Hash do IP, só para limitar abuso. O IP em si nunca é gravado.
+  ipHash String?
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  restaurant Restaurant        @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  items      OnlineOrderItem[]
+
+  @@unique([restaurantId, number])
+  @@index([restaurantId, status])
+  @@index([customerPhone, createdAt])
+  @@index([ipHash, createdAt])
+  @@map("online_orders")
+}
+
+model OnlineOrderItem {
+  id                 String  @id @default(cuid())
+  onlineOrderId      String
+  productId          String
+  productNameAtOrder String
+  unitPrice          Decimal @db.Decimal(10, 2)
+  quantity           Int
+  notes              String?
+  position           Int
+
+  order     OnlineOrder               @relation(fields: [onlineOrderId], references: [id], onDelete: Cascade)
+  product   Product                   @relation(fields: [productId], references: [id], onDelete: Restrict)
+  modifiers OnlineOrderItemModifier[]
+
+  @@index([onlineOrderId])
+  @@map("online_order_items")
+}
+
+model OnlineOrderItemModifier {
+  id                  String  @id @default(cuid())
+  onlineOrderItemId   String
+  modifierId          String
+  modifierNameAtOrder String
+  priceDeltaAtOrder   Decimal @db.Decimal(10, 2)
+
+  item     OnlineOrderItem @relation(fields: [onlineOrderItemId], references: [id], onDelete: Cascade)
+  modifier ProductModifier @relation(fields: [modifierId], references: [id], onDelete: Restrict)
+
+  @@index([onlineOrderItemId])
+  @@map("online_order_item_modifiers")
 }

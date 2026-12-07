@@ -1,5 +1,6 @@
 import { UtensilsCrossed } from "lucide-react";
 import { getPublicMenu } from "@/application/menu/get-public-menu";
+import { getStoreInfo } from "@/application/menu/get-store-settings";
 import { EmptyState } from "@/components/ui/empty-state";
 import { MenuView } from "./menu-view";
 
@@ -7,7 +8,7 @@ import { MenuView } from "./menu-view";
 export const dynamic = "force-dynamic";
 
 export default async function CardapioPage() {
-  const categories = await getPublicMenu();
+  const [categories, store] = await Promise.all([getPublicMenu(), getStoreInfo()]);
 
   if (categories.length === 0) {
     return (
@@ -20,5 +21,7 @@ export default async function CardapioPage() {
     );
   }
 
-  return <MenuView categories={categories} />;
+  return (
+    <MenuView categories={categories} ordering={store.acceptingOrders} notice={store.notice} />
+  );
 }
