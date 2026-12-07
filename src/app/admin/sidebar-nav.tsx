@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   BarChart3,
   Beef,
+  BookOpen,
   ChefHat,
   Drumstick,
   Plug,
@@ -23,6 +24,7 @@ const NAV_ITEMS = [
   { href: "/admin/setores", label: "Setores", icon: ChefHat },
   { href: "/admin/categorias", label: "Categorias", icon: Tags },
   { href: "/admin/produtos", label: "Produtos", icon: Beef },
+  { href: "/admin/cardapio", label: "Cardápio online", icon: BookOpen },
   { href: "/admin/impressoras", label: "Impressoras", icon: Printer },
   { href: "/admin/usuarios", label: "Usuários", icon: Users },
   { href: "/admin/relatorios", label: "Relatórios", icon: BarChart3 },

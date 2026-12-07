@@ -691,6 +691,13 @@ model Product {
   // texto que já existia (ADR 0009, seção 3).
   importNotes String?
 
+  // Cardápio online (docs/product/cardapio-online.md). Publicação é opt-in:
+  // produto só aparece na página pública com `onlineVisible` ligado. Foto
+  // fica no Supabase Storage; aqui só a URL pública.
+  onlineVisible   Boolean @default(false)
+  onlineHighlight Boolean @default(false)
+  imageUrl        String?
+
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
 

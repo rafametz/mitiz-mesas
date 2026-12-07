@@ -1,19 +1,20 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
+import { isCustomerPath, isPublicPath } from "@/domain/auth/public-paths";
 
 // Proteção de rota (CLAUDE.md seção 5/25): toda rota exige sessão válida,
 // exceto as listadas aqui. A restrição por perfil/permissão específica
 // (Administrador, Caixa, Garçom, Produção) é aplicada rota a rota conforme
 // as telas de cada módulo forem criadas (docs/backlog.md) — este
 // middleware garante só o requisito comum a todas: estar autenticado.
-const PUBLIC_PATHS = ["/login"];
-
 export async function middleware(request: NextRequest) {
+  // Cardápio online: o cliente não tem sessão, não há o que renovar nem
+  // verificar. Todo o resto do sistema continua exigindo login.
+  if (isCustomerPath(request.nextUrl.pathname)) return NextResponse.next();
+
   const { response, user } = await updateSession(request);
 
-  const isPublicPath = PUBLIC_PATHS.some((path) => request.nextUrl.pathname.startsWith(path));
-
-  if (!user && !isPublicPath) {
+  if (!user && !isPublicPath(request.nextUrl.pathname)) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("redirectTo", request.nextUrl.pathname);
     return NextResponse.redirect(loginUrl);
