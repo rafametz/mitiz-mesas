@@ -4,6 +4,7 @@ import { ReasonConfirmForm } from "@/components/form/reason-confirm-form";
 import { buttonClassName } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { StatusBadge, type StatusBadgeTone } from "@/components/ui/status-badge";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { formatPhone } from "@/domain/menu/checkout";
 import {
   formatDeliveryAddress,
@@ -51,24 +52,15 @@ export function OrderCard({ order }: { order: OnlineOrderWithItems }) {
 
       <div className="text-sm">
         <p className="font-semibold text-ink">{order.customerName}</p>
-        <p className="text-ink">{formatPhone(order.customerPhone)}</p>
-        <p className="flex flex-wrap gap-x-4 gap-y-1">
-          {/* whatsapp:// abre direto o aplicativo, sem abrir aba. O nome do alvo
-              faz os cliques seguintes reaproveitarem a mesma aba do WhatsApp Web. */}
-          <a
-            href={`whatsapp://send?phone=55${order.customerPhone}`}
-            className="text-wine underline underline-offset-2"
-          >
-            Abrir no aplicativo
-          </a>
-          <a
-            href={`https://web.whatsapp.com/send?phone=55${order.customerPhone}`}
-            target="mitiz-whatsapp"
-            className="text-wine underline underline-offset-2"
-          >
-            Abrir no WhatsApp Web
-          </a>
-        </p>
+        {/* whatsapp:// abre direto a conversa no aplicativo, sem abrir aba. */}
+        <a
+          href={`whatsapp://send?phone=55${order.customerPhone}`}
+          aria-label={`Abrir conversa no WhatsApp com ${order.customerName}`}
+          className="inline-flex min-h-9 items-center gap-2 font-medium text-wine underline-offset-2 hover:underline"
+        >
+          <WhatsAppIcon />
+          {formatPhone(order.customerPhone)}
+        </a>
         {address && <p className="mt-1 text-ink">{address}</p>}
       </div>
 
