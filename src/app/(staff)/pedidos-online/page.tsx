@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PERMISSIONS } from "@/domain/auth/permissions";
 import { OPEN_ONLINE_STATUSES } from "@/domain/menu/online-order-flow";
+import { isIntegrationEnabled } from "@/application/integrations/integration-settings";
 import { prisma } from "@/lib/prisma";
 import { OrderCard } from "./order-card";
 
@@ -19,7 +20,8 @@ export default async function PedidosOnlinePage() {
   const restaurant = await getCurrentRestaurant();
   const now = new Date();
 
-  const [open, finished] = await Promise.all([
+  const [courierEnabled, open, finished] = await Promise.all([
+    isIntegrationEnabled(restaurant.id, "TAXIMACHINE"),
     prisma.onlineOrder.findMany({
       where: { restaurantId: restaurant.id, status: { in: OPEN_ONLINE_STATUSES } },
       include,
@@ -59,7 +61,12 @@ export default async function PedidosOnlinePage() {
               <h2 className="text-sm font-semibold text-muted">{group.title}</h2>
               <div className="grid items-start gap-3 sm:grid-cols-2">
                 {group.orders.map((order) => (
-                  <OrderCard key={order.id} order={order} now={now} />
+                  <OrderCard
+                    key={order.id}
+                    order={order}
+                    now={now}
+                    courierEnabled={courierEnabled}
+                  />
                 ))}
               </div>
             </section>
@@ -73,7 +80,7 @@ export default async function PedidosOnlinePage() {
           </summary>
           <div className="mt-2 grid items-start gap-3 sm:grid-cols-2">
             {finished.map((order) => (
-              <OrderCard key={order.id} order={order} now={now} />
+              <OrderCard key={order.id} order={order} now={now} courierEnabled={courierEnabled} />
             ))}
           </div>
         </details>

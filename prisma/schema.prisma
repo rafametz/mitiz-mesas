@@ -246,6 +246,7 @@ model Restaurant {
   combinedCheckouts    CombinedCheckout[]
   scaleBarcodeConfig   ScaleBarcodeConfig?
   onlineStoreSettings  OnlineStoreSettings?
+  integrationSettings  IntegrationSetting[]
   onlineOrders         OnlineOrder[]
 
   @@map("restaurants")
@@ -1396,6 +1397,23 @@ model OnlineStoreSettings {
   @@map("online_store_settings")
 }
 
+// Liga/desliga de cada integração externa (ex.: TAXIMACHINE). Sem linha =
+// desligada. As credenciais NUNCA ficam aqui: vêm das variáveis de ambiente.
+model IntegrationSetting {
+  id           String   @id @default(cuid())
+  restaurantId String
+  provider     String
+  enabled      Boolean  @default(false)
+  updatedById  String?
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(6)
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@unique([restaurantId, provider])
+  @@map("integration_settings")
+}
+
 model OnlineOrder {
   id             String            @id @default(cuid())
   restaurantId   String
@@ -1436,6 +1454,15 @@ model OnlineOrder {
   handledById      String?
   handledAt        DateTime? @db.Timestamptz(6)
   rejectionReason  String?
+
+  // Chamada do motoboy (integração de entregas). `courierRequestId` é o
+  // identificador devolvido pelo sistema do motoboy; a API dele não tem
+  // chave de idempotência, então ele é o que impede abrir duas corridas.
+  courierRequestId    String?
+  courierDispatchedAt DateTime? @db.Timestamptz(6)
+  courierError        String?
+  // Trava curta enquanto a chamada está em andamento (evita duplo envio).
+  courierClaimedAt    DateTime? @db.Timestamptz(6)
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)

@@ -9,6 +9,7 @@ import {
   HandleOnlineOrderError,
   rejectOnlineOrder,
 } from "@/application/menu/handle-online-order";
+import { dispatchCourier } from "@/application/delivery/dispatch-courier";
 import { CreateOrderError } from "@/application/order/create-order";
 import { getCurrentRestaurant } from "@/application/restaurant/get-current-restaurant";
 import { PERMISSIONS } from "@/domain/auth/permissions";
@@ -63,4 +64,22 @@ export async function advanceAction(
   return run(() =>
     advanceOnlineOrder({ onlineOrderId, from, restaurantId: restaurant.id, userId: user.id }),
   );
+}
+
+// Botão "Chamar motoboy" / "Tentar de novo" no card. Se a integração falhar,
+// o motivo volta para a tela, sem afetar o andamento do pedido.
+export async function dispatchCourierAction(
+  onlineOrderId: string,
+): Promise<OnlineOrderActionState> {
+  const user = await requirePermission(PERMISSIONS.ORDERS_CREATE);
+  const restaurant = await getCurrentRestaurant();
+  const result = await dispatchCourier({
+    onlineOrderId,
+    restaurantId: restaurant.id,
+    userId: user.id,
+  });
+  revalidatePath("/pedidos-online");
+  if (result.status === "FAILED") return { error: result.message };
+  if (result.status === "SKIPPED") return { error: result.reason };
+  return { error: null };
 }

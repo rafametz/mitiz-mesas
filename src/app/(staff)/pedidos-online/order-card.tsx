@@ -21,6 +21,7 @@ import { buildDispatchedMessage, whatsappAppUrl } from "@/domain/menu/whatsapp-m
 import { formatTime } from "@/lib/datetime";
 import { formatBRL } from "@/lib/money";
 import { acceptAction, advanceAction, rejectAction } from "./actions";
+import { CourierSection } from "./courier-section";
 import { DispatchButton } from "./dispatch-button";
 import { OrderActionButton } from "./order-action-button";
 import { OrderTimer } from "./order-timer";
@@ -40,7 +41,15 @@ const TONE: Record<OnlineOrderStatus, StatusBadgeTone> = {
   CANCELLED: "muted",
 };
 
-export function OrderCard({ order, now }: { order: OnlineOrderWithItems; now: Date }) {
+export function OrderCard({
+  order,
+  now,
+  courierEnabled = false,
+}: {
+  order: OnlineOrderWithItems;
+  now: Date;
+  courierEnabled?: boolean;
+}) {
   const finished = isOnlineOrderFinished(order.status);
   const stages = stageDurations(order.createdAt, order.statusEvents, now);
   const delivery = order.fulfillment === "DELIVERY";
@@ -146,6 +155,15 @@ export function OrderCard({ order, now }: { order: OnlineOrderWithItems; now: Da
             successMessage="Pedido aceito e enviado para a cozinha."
           />
         </div>
+      )}
+
+      {delivery && order.serviceSessionId && !finished && (
+        <CourierSection
+          orderId={order.id}
+          enabled={courierEnabled}
+          requestId={order.courierRequestId}
+          error={order.courierError}
+        />
       )}
 
       {step?.status === "OUT_FOR_DELIVERY" && (

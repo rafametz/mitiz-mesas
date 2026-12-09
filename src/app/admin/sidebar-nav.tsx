@@ -30,7 +30,7 @@ const NAV_ITEMS = [
   { href: "/admin/impressoras", label: "Impressoras", icon: Printer },
   { href: "/admin/usuarios", label: "Usuários", icon: Users },
   { href: "/admin/relatorios", label: "Relatórios", icon: BarChart3 },
-  { href: "/admin/integracoes/vhsys", label: "Integrações", icon: Plug },
+  { href: "/admin/integracoes", label: "Integrações", icon: Plug },
   { href: "/admin/configuracoes", label: "Configurações", icon: Settings },
 ];
 
