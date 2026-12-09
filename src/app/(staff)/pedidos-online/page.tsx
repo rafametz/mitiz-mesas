@@ -10,12 +10,14 @@ import { OrderCard } from "./order-card";
 
 const include = {
   items: { include: { modifiers: true }, orderBy: { position: "asc" as const } },
+  statusEvents: { orderBy: { changedAt: "asc" as const } },
 };
 
 // A atualização em tempo real vem do OnlineOrderAlert, no layout da equipe.
 export default async function PedidosOnlinePage() {
   await requirePermission(PERMISSIONS.ORDERS_CREATE);
   const restaurant = await getCurrentRestaurant();
+  const now = new Date();
 
   const [open, finished] = await Promise.all([
     prisma.onlineOrder.findMany({
@@ -57,7 +59,7 @@ export default async function PedidosOnlinePage() {
               <h2 className="text-sm font-semibold text-muted">{group.title}</h2>
               <div className="grid items-start gap-3 sm:grid-cols-2">
                 {group.orders.map((order) => (
-                  <OrderCard key={order.id} order={order} />
+                  <OrderCard key={order.id} order={order} now={now} />
                 ))}
               </div>
             </section>
@@ -71,7 +73,7 @@ export default async function PedidosOnlinePage() {
           </summary>
           <div className="mt-2 grid items-start gap-3 sm:grid-cols-2">
             {finished.map((order) => (
-              <OrderCard key={order.id} order={order} />
+              <OrderCard key={order.id} order={order} now={now} />
             ))}
           </div>
         </details>

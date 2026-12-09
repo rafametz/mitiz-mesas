@@ -133,6 +133,7 @@ export async function createOnlineOrder(
             deliveryFeeAmount: deliveryFee,
             totalAmount: total,
             ipHash,
+            statusEvents: { create: { status: "RECEIVED" } },
             items: {
               create: cart.lines.map((line, position) => ({
                 productId: line.productId,

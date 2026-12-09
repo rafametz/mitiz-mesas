@@ -11,13 +11,20 @@ import {
   nextOnlineOrderStep,
   ONLINE_ORDER_STATUS_LABELS,
 } from "@/domain/menu/online-order-flow";
+import {
+  formatDuration,
+  isOnlineOrderFinished,
+  stageDurations,
+  totalElapsedMs,
+} from "@/domain/menu/online-order-timing";
 import { formatTime } from "@/lib/datetime";
 import { formatBRL } from "@/lib/money";
 import { acceptAction, advanceAction, rejectAction } from "./actions";
 import { OrderActionButton } from "./order-action-button";
+import { OrderTimer } from "./order-timer";
 
 export type OnlineOrderWithItems = Prisma.OnlineOrderGetPayload<{
-  include: { items: { include: { modifiers: true } } };
+  include: { items: { include: { modifiers: true } }; statusEvents: true };
 }>;
 
 const TONE: Record<OnlineOrderStatus, StatusBadgeTone> = {
@@ -31,7 +38,9 @@ const TONE: Record<OnlineOrderStatus, StatusBadgeTone> = {
   CANCELLED: "muted",
 };
 
-export function OrderCard({ order }: { order: OnlineOrderWithItems }) {
+export function OrderCard({ order, now }: { order: OnlineOrderWithItems; now: Date }) {
+  const finished = isOnlineOrderFinished(order.status);
+  const stages = stageDurations(order.createdAt, order.statusEvents, now);
   const delivery = order.fulfillment === "DELIVERY";
   const address = formatDeliveryAddress(order);
   const step = nextOnlineOrderStep(order.status, order.fulfillment);
@@ -49,6 +58,25 @@ export function OrderCard({ order }: { order: OnlineOrderWithItems }) {
           {ONLINE_ORDER_STATUS_LABELS[order.status]}
         </StatusBadge>
       </div>
+
+      {finished ? (
+        <p className="text-sm text-muted">
+          Tempo total:{" "}
+          {formatDuration(totalElapsedMs(order.createdAt, order.status, order.statusEvents, now))}
+        </p>
+      ) : (
+        <OrderTimer
+          createdAt={order.createdAt.toISOString()}
+          serverNow={now.toISOString()}
+          status={order.status}
+          fulfillment={order.fulfillment}
+        />
+      )}
+      {stages.length > 1 && (
+        <p className="text-xs text-muted">
+          {stages.map((stage) => `${stage.label} ${formatDuration(stage.ms)}`).join(" · ")}
+        </p>
+      )}
 
       <div className="text-sm">
         <p className="font-semibold text-ink">{order.customerName}</p>

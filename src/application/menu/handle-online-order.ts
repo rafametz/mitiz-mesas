@@ -85,13 +85,15 @@ async function acceptInTx(
     })),
   });
 
+  const acceptedAt = new Date();
   await tx.onlineOrder.update({
     where: { id: online.id },
     data: {
       status: "ACCEPTED",
       serviceSessionId: session.id,
       handledById: userId,
-      handledAt: new Date(),
+      handledAt: acceptedAt,
+      statusEvents: { create: { status: "ACCEPTED", changedById: userId, changedAt: acceptedAt } },
     },
   });
   await writeAuditLog(tx, {
@@ -141,6 +143,7 @@ export async function rejectOnlineOrder(actor: Actor & { reason: string }) {
   const reason = actor.reason.trim().slice(0, 300);
   if (reason.length < 3) throw new HandleOnlineOrderError("Informe o motivo da recusa.");
 
+  const rejectedAt = new Date();
   await prisma.$transaction(async (tx) => {
     // A condição no próprio update impede recusar um pedido recém-aceito.
     const { count } = await tx.onlineOrder.updateMany({
@@ -149,10 +152,18 @@ export async function rejectOnlineOrder(actor: Actor & { reason: string }) {
         status: "REJECTED",
         rejectionReason: reason,
         handledById: actor.userId,
-        handledAt: new Date(),
+        handledAt: rejectedAt,
       },
     });
     if (count === 0) throw new HandleOnlineOrderError("Este pedido já foi respondido.");
+    await tx.onlineOrderStatusEvent.create({
+      data: {
+        onlineOrderId: actor.onlineOrderId,
+        status: "REJECTED",
+        changedById: actor.userId,
+        changedAt: rejectedAt,
+      },
+    });
     await writeAuditLog(tx, {
       restaurantId: actor.restaurantId,
       userId: actor.userId,
@@ -175,10 +186,24 @@ export async function advanceOnlineOrder(actor: Actor & { from: OnlineOrderStatu
   if (!step) throw new HandleOnlineOrderError("Este pedido não pode avançar.");
 
   // `from` é o que a pessoa via na tela: se outra já avançou, não pula etapa.
-  const { count } = await prisma.onlineOrder.updateMany({
-    where: { id: actor.onlineOrderId, status: actor.from },
-    data: { status: step.status },
+  // Mudança e registro no histórico andam juntos: sem um, não há o outro.
+  const changedAt = new Date();
+  const changed = await prisma.$transaction(async (tx) => {
+    const { count } = await tx.onlineOrder.updateMany({
+      where: { id: actor.onlineOrderId, restaurantId: actor.restaurantId, status: actor.from },
+      data: { status: step.status },
+    });
+    if (count === 0) return false;
+    await tx.onlineOrderStatusEvent.create({
+      data: {
+        onlineOrderId: actor.onlineOrderId,
+        status: step.status,
+        changedById: actor.userId,
+        changedAt,
+      },
+    });
+    return true;
   });
-  if (count === 0) throw new HandleOnlineOrderError("O pedido mudou. Confira o status atual.");
+  if (!changed) throw new HandleOnlineOrderError("O pedido mudou. Confira o status atual.");
   await notify(actor.restaurantId);
 }

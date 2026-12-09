@@ -329,7 +329,8 @@ model User {
   productImportBatches ProductImportBatch[]
   combinedCheckouts    CombinedCheckout[]
 
-  handledOnlineOrders OnlineOrder[] @relation("OnlineOrderHandler")
+  handledOnlineOrders     OnlineOrder[]            @relation("OnlineOrderHandler")
+  onlineOrderStatusEvents OnlineOrderStatusEvent[] @relation("OnlineOrderStatusChanger")
 
   @@index([restaurantId])
   @@map("users")
@@ -1439,16 +1440,37 @@ model OnlineOrder {
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
 
-  restaurant     Restaurant        @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
-  serviceSession ServiceSession?   @relation(fields: [serviceSessionId], references: [id], onDelete: Restrict)
-  handledBy      User?             @relation("OnlineOrderHandler", fields: [handledById], references: [id], onDelete: Restrict)
+  restaurant     Restaurant               @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  serviceSession ServiceSession?          @relation(fields: [serviceSessionId], references: [id], onDelete: Restrict)
+  handledBy      User?                    @relation("OnlineOrderHandler", fields: [handledById], references: [id], onDelete: Restrict)
   items          OnlineOrderItem[]
+  statusEvents   OnlineOrderStatusEvent[]
 
   @@unique([restaurantId, number])
   @@index([restaurantId, status])
   @@index([customerPhone, createdAt])
   @@index([ipHash, createdAt])
   @@map("online_orders")
+}
+
+// Histórico de andamento do pedido online: uma linha cada vez que ele ENTRA
+// num status. O tempo em cada status é a diferença até a linha seguinte (ou
+// até agora, no status atual). Base para auditoria e relatórios de
+// desempenho. Nunca é apagado nem editado.
+model OnlineOrderStatusEvent {
+  id            String            @id @default(cuid())
+  onlineOrderId String
+  status        OnlineOrderStatus
+  // Quem mudou o status; vazio no recebimento (cliente) e em dados antigos.
+  changedById   String?
+  changedAt     DateTime          @default(now()) @db.Timestamptz(6)
+
+  onlineOrder OnlineOrder @relation(fields: [onlineOrderId], references: [id], onDelete: Cascade)
+  changedBy   User?       @relation("OnlineOrderStatusChanger", fields: [changedById], references: [id], onDelete: Restrict)
+
+  @@index([onlineOrderId, changedAt])
+  @@index([status, changedAt])
+  @@map("online_order_status_events")
 }
 
 model OnlineOrderItem {
