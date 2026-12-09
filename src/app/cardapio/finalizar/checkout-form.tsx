@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { IconButton } from "@/components/ui/icon-button";
 import { inputBaseClass } from "@/components/ui/input";
 import { orderTotal, priceCart } from "@/domain/menu/cart";
+import { cepDigits, maskCep, parseViaCep } from "@/domain/menu/cep";
 import { isCash, maskPhone, type Address } from "@/domain/menu/checkout";
 import type { MenuCategory } from "@/domain/menu/public-menu";
 import { formatBRL, toDecimal } from "@/lib/money";
@@ -26,6 +27,8 @@ const EMPTY_ADDRESS: Address = {
   neighborhood: "",
   reference: "",
 };
+
+type CepStatus = "idle" | "loading" | "found" | "notFound" | "error";
 
 type Saved = { name: string; phone: string; email: string; address: Address | null };
 
@@ -46,7 +49,7 @@ function Field({
   label,
   optional,
   ...props
-}: React.InputHTMLAttributes<HTMLInputElement> & { label: string; optional?: boolean }) {
+}: React.ComponentProps<"input"> & { label: string; optional?: boolean }) {
   return (
     <label className="flex flex-col gap-1.5">
       <span className="text-sm font-medium text-ink">
@@ -110,6 +113,9 @@ export function CheckoutForm({
   const [savedAddress, setSavedAddress] = useState<Address | null>(null);
   const [useSavedAddress, setUseSavedAddress] = useState(false);
   const [address, setAddress] = useState<Address>(EMPTY_ADDRESS);
+  const [cep, setCep] = useState("");
+  const [cepStatus, setCepStatus] = useState<CepStatus>("idle");
+  const streetNumberRef = useRef<HTMLInputElement>(null);
   const [paymentMethodId, setPaymentMethodId] = useState("");
   const [changeFor, setChangeFor] = useState("");
   const [notes, setNotes] = useState("");
@@ -126,6 +132,46 @@ export function CheckoutForm({
       setUseSavedAddress(true);
     }
   }, []);
+
+  // Ao completar os 8 dígitos do CEP, busca e preenche rua e bairro. O
+  // cliente continua podendo editar tudo; falha na busca nunca bloqueia.
+  useEffect(() => {
+    const digits = cepDigits(cep);
+    if (digits.length < 8) {
+      setCepStatus("idle");
+      return;
+    }
+    let cancelled = false;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    setCepStatus("loading");
+    fetch(`https://viacep.com.br/ws/${digits}/json/`, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error("viacep");
+        return response.json() as Promise<unknown>;
+      })
+      .then((data) => {
+        if (cancelled) return;
+        const found = parseViaCep(data);
+        if (!found) return setCepStatus("notFound");
+        setAddress((current) => ({
+          ...current,
+          street: found.street || current.street,
+          neighborhood: found.neighborhood || current.neighborhood,
+        }));
+        setCepStatus("found");
+        streetNumberRef.current?.focus();
+      })
+      .catch(() => {
+        if (!cancelled) setCepStatus("error");
+      })
+      .finally(() => clearTimeout(timeout));
+    return () => {
+      cancelled = true;
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [cep]);
 
   const priced = priceCart(categories, cart.lines);
   const deliveryFee = fulfillment === "DELIVERY" ? store.deliveryFee : "0.00";
@@ -341,6 +387,29 @@ export function CheckoutForm({
 
           {fulfillment === "DELIVERY" && !(useSavedAddress && savedAddress) && (
             <div className="grid gap-3 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
+                <Field
+                  label="CEP"
+                  optional
+                  value={cep}
+                  onChange={(e) => setCep(maskCep(e.target.value))}
+                  inputMode="numeric"
+                  autoComplete="postal-code"
+                  placeholder="00000-000"
+                  maxLength={9}
+                />
+                <p
+                  role="status"
+                  className={`min-h-5 text-sm ${cepStatus === "found" ? "text-free-dark" : "text-muted"}`}
+                >
+                  {cepStatus === "loading" && "Buscando endereço..."}
+                  {cepStatus === "found" && "Endereço encontrado. Informe o número."}
+                  {cepStatus === "notFound" &&
+                    "CEP não encontrado. Confira o número ou preencha o endereço abaixo."}
+                  {cepStatus === "error" &&
+                    "Não foi possível buscar o CEP agora. Preencha o endereço abaixo."}
+                </p>
+              </div>
               {(
                 [
                   ["street", "Rua", 120, false],
@@ -352,6 +421,7 @@ export function CheckoutForm({
               ).map(([key, label, maxLength, optional]) => (
                 <Field
                   key={key}
+                  ref={key === "streetNumber" ? streetNumberRef : undefined}
                   label={label}
                   optional={optional}
                   maxLength={maxLength}
