@@ -81,3 +81,19 @@ export function buildOrderMessage(order: OrderMessageData): string {
 export function whatsappUrl(number: string, message: string): string {
   return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
 }
+
+// Aviso para o cliente quando o pedido sai para entrega. A equipe só confere
+// e toca em enviar no WhatsApp.
+export function buildDispatchedMessage(order: { number: number; customerName: string }): string {
+  const firstName = clean(order.customerName).split(" ")[0] ?? "";
+  const greeting = firstName ? `Olá, ${firstName}!` : "Olá!";
+  return [
+    `${greeting} Seu pedido #${order.number} da MITIZ acabou de sair para entrega e chega em breve.`,
+    "Qualquer dúvida é só responder por aqui.",
+  ].join("\n");
+}
+
+// Abre a conversa direto no aplicativo do WhatsApp, com o texto já escrito.
+export function whatsappAppUrl(phoneDigits: string, message: string): string {
+  return `whatsapp://send?phone=55${phoneDigits}&text=${encodeURIComponent(message)}`;
+}

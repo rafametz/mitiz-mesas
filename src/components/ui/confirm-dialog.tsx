@@ -74,7 +74,7 @@ export function ConfirmDialog({
           {description}
         </p>
         {children}
-        <div className="mt-2 flex justify-end gap-2">
+        <div className="mt-2 flex flex-wrap justify-end gap-2">
           <Button variant="outline" onClick={onCancel}>
             {cancelLabel}
           </Button>

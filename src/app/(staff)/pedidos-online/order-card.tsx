@@ -17,9 +17,11 @@ import {
   stageDurations,
   totalElapsedMs,
 } from "@/domain/menu/online-order-timing";
+import { buildDispatchedMessage, whatsappAppUrl } from "@/domain/menu/whatsapp-message";
 import { formatTime } from "@/lib/datetime";
 import { formatBRL } from "@/lib/money";
 import { acceptAction, advanceAction, rejectAction } from "./actions";
+import { DispatchButton } from "./dispatch-button";
 import { OrderActionButton } from "./order-action-button";
 import { OrderTimer } from "./order-timer";
 
@@ -146,7 +148,16 @@ export function OrderCard({ order, now }: { order: OnlineOrderWithItems; now: Da
         </div>
       )}
 
-      {step && (
+      {step?.status === "OUT_FOR_DELIVERY" && (
+        <DispatchButton
+          action={advanceAction.bind(null, order.id, order.status)}
+          label={step.label}
+          customerName={order.customerName}
+          notifyUrl={whatsappAppUrl(order.customerPhone, buildDispatchedMessage(order))}
+        />
+      )}
+
+      {step && step.status !== "OUT_FOR_DELIVERY" && (
         <OrderActionButton
           action={advanceAction.bind(null, order.id, order.status)}
           label={step.label}
