@@ -23,3 +23,6 @@ npm-debug.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# backups gerados por scripts (ex.: nomes de produtos antes de padronizar)
+scripts/backups/
