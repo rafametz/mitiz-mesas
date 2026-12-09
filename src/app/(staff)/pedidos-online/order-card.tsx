@@ -51,14 +51,24 @@ export function OrderCard({ order }: { order: OnlineOrderWithItems }) {
 
       <div className="text-sm">
         <p className="font-semibold text-ink">{order.customerName}</p>
-        <a
-          href={`https://wa.me/55${order.customerPhone}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-wine underline underline-offset-2"
-        >
-          {formatPhone(order.customerPhone)} · abrir WhatsApp
-        </a>
+        <p className="text-ink">{formatPhone(order.customerPhone)}</p>
+        <p className="flex flex-wrap gap-x-4 gap-y-1">
+          {/* whatsapp:// abre direto o aplicativo, sem abrir aba. O nome do alvo
+              faz os cliques seguintes reaproveitarem a mesma aba do WhatsApp Web. */}
+          <a
+            href={`whatsapp://send?phone=55${order.customerPhone}`}
+            className="text-wine underline underline-offset-2"
+          >
+            Abrir no aplicativo
+          </a>
+          <a
+            href={`https://web.whatsapp.com/send?phone=55${order.customerPhone}`}
+            target="mitiz-whatsapp"
+            className="text-wine underline underline-offset-2"
+          >
+            Abrir no WhatsApp Web
+          </a>
+        </p>
         {address && <p className="mt-1 text-ink">{address}</p>}
       </div>
 
