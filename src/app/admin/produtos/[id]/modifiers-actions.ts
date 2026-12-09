@@ -5,6 +5,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/application/auth/get-current-user";
 import { PERMISSIONS } from "@/domain/auth/permissions";
+import { ORDER_ERROR_MESSAGE, orderedIdsSchema, type ReorderResult } from "@/lib/reorder";
 
 // "Obrigatório" (correção 2026-08-19, relato do usuário: grupo marcado
 // como não obrigatório mesmo assim bloqueava o pedido) deixou de ser um
@@ -23,7 +24,6 @@ const groupSchema = z
     name: z.string().trim().min(1, "Nome é obrigatório").max(80),
     minSelect: z.coerce.number().int().min(0),
     maxSelect: z.coerce.number().int().min(1),
-    sortOrder: z.coerce.number().int().default(0),
     active: z.boolean(),
   })
   .refine((data) => data.minSelect <= data.maxSelect, {
@@ -37,7 +37,6 @@ function parseGroupForm(formData: FormData) {
     name: formData.get("name"),
     minSelect: formData.get("minSelect") || 0,
     maxSelect: formData.get("maxSelect") || 1,
-    sortOrder: formData.get("sortOrder") || 0,
     active: formData.get("active") === "on",
   });
 }
@@ -68,7 +67,14 @@ export async function createModifierGroup(
     return { error: zodMessage ?? "Dados inválidos." };
   }
 
-  await prisma.productModifierGroup.create({ data: { ...data, productId } });
+  // Novo grupo entra no fim; a ordem é ajustada arrastando na edição do produto.
+  const last = await prisma.productModifierGroup.aggregate({
+    where: { productId },
+    _max: { sortOrder: true },
+  });
+  const sortOrder = (last._max.sortOrder ?? -1) + 1;
+
+  await prisma.productModifierGroup.create({ data: { ...data, sortOrder, productId } });
 
   revalidatePath(`/admin/produtos/${productId}/editar`);
   return { error: null, success: true };
@@ -101,7 +107,6 @@ const modifierSchema = z.object({
     .string()
     .trim()
     .regex(/^-?\d+(\.\d{1,2})?$/, "Valor inválido"),
-  sortOrder: z.coerce.number().int().default(0),
   active: z.boolean(),
 });
 
@@ -109,7 +114,6 @@ function parseModifierForm(formData: FormData) {
   return modifierSchema.parse({
     name: formData.get("name"),
     priceDelta: formData.get("priceDelta") || "0",
-    sortOrder: formData.get("sortOrder") || 0,
     active: formData.get("active") === "on",
   });
 }
@@ -133,7 +137,14 @@ export async function createModifier(
   // na edição, para não poluir o form de criação) — sem isso, `active`
   // sempre viria `false` de parseModifierForm, deixando o adicional
   // recém-criado invisível para pedidos. Todo item novo nasce ativo.
-  const created = await prisma.productModifier.create({ data: { ...data, active: true, groupId } });
+  const last = await prisma.productModifier.aggregate({
+    where: { groupId },
+    _max: { sortOrder: true },
+  });
+  const sortOrder = (last._max.sortOrder ?? -1) + 1;
+  const created = await prisma.productModifier.create({
+    data: { ...data, sortOrder, active: true, groupId },
+  });
   const parentGroup = await prisma.productModifierGroup.findUniqueOrThrow({
     where: { id: created.groupId },
   });
@@ -164,4 +175,46 @@ export async function updateModifier(
 
   revalidatePath(`/admin/produtos/${parentGroup.productId}/editar`);
   return { error: null, success: true };
+}
+
+export async function reorderModifierGroups(
+  productId: string,
+  ids: string[],
+): Promise<ReorderResult> {
+  await requirePermission(PERMISSIONS.ADMIN_MANAGE);
+  const parsed = orderedIdsSchema.safeParse(ids);
+  if (!parsed.success) return { error: ORDER_ERROR_MESSAGE };
+
+  await prisma.$transaction(
+    parsed.data.map((id, index) =>
+      prisma.productModifierGroup.updateMany({
+        where: { id, productId },
+        data: { sortOrder: index },
+      }),
+    ),
+  );
+
+  revalidatePath(`/admin/produtos/${productId}/editar`);
+  return { error: null };
+}
+
+export async function reorderModifiers(groupId: string, ids: string[]): Promise<ReorderResult> {
+  await requirePermission(PERMISSIONS.ADMIN_MANAGE);
+  const parsed = orderedIdsSchema.safeParse(ids);
+  if (!parsed.success) return { error: ORDER_ERROR_MESSAGE };
+
+  const group = await prisma.productModifierGroup.findUnique({ where: { id: groupId } });
+  if (!group) return { error: ORDER_ERROR_MESSAGE };
+
+  await prisma.$transaction(
+    parsed.data.map((id, index) =>
+      prisma.productModifier.updateMany({
+        where: { id, groupId },
+        data: { sortOrder: index },
+      }),
+    ),
+  );
+
+  revalidatePath(`/admin/produtos/${group.productId}/editar`);
+  return { error: null };
 }

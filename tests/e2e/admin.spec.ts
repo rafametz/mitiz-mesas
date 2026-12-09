@@ -33,7 +33,7 @@ test.describe("Módulo 2 — cadastros básicos", () => {
     // /admin/setores também tem um CardList escondido (md:hidden) com o
     // mesmo texto — getByText sem escopo bate nos dois e quebra por match
     // múltiplo (ver src/components/ui/table.tsx).
-    await expect(page.locator("tr", { hasText: name })).toBeVisible();
+    await expect(page.getByRole("listitem").filter({ hasText: name })).toBeVisible();
   });
 
   test("cria categoria e ela aparece na listagem", async ({ page }) => {
@@ -41,7 +41,7 @@ test.describe("Módulo 2 — cadastros básicos", () => {
     await page.goto("/admin/categorias");
     await page.getByLabel("Nome").fill(name);
     await page.getByRole("button", { name: "Criar categoria" }).click();
-    await expect(page.locator("tr", { hasText: name })).toBeVisible();
+    await expect(page.getByRole("listitem").filter({ hasText: name })).toBeVisible();
   });
 
   test("cria mesa e ela aparece na listagem", async ({ page }) => {
@@ -62,12 +62,12 @@ test.describe("Módulo 2 — cadastros básicos", () => {
     await page.goto("/admin/setores");
     await page.getByLabel("Nome").fill(sectorName);
     await page.getByRole("button", { name: "Criar setor" }).click();
-    await expect(page.locator("tr", { hasText: sectorName })).toBeVisible();
+    await expect(page.getByRole("listitem").filter({ hasText: sectorName })).toBeVisible();
 
     await page.goto("/admin/categorias");
     await page.getByLabel("Nome").fill(categoryName);
     await page.getByRole("button", { name: "Criar categoria" }).click();
-    await expect(page.locator("tr", { hasText: categoryName })).toBeVisible();
+    await expect(page.getByRole("listitem").filter({ hasText: categoryName })).toBeVisible();
 
     await page.goto("/admin/produtos");
     // exact: true — o formulário ampliado (ADR 0009) também tem "Nome do

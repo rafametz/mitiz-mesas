@@ -1,8 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { SortableList } from "@/components/ui/sortable-list";
 import { CreateModifierForm } from "./create-modifier-form";
 import { UpdateGroupForm } from "./update-group-form";
+import { reorderModifierGroups, reorderModifiers } from "./modifiers-actions";
 import { UpdateModifierForm } from "./update-modifier-form";
 
 // Seção de adicionais/modificadores, dentro da edição do produto — não é
@@ -30,52 +32,46 @@ export async function ModifiersSection({ productId }: { productId: string }) {
           2026-11-05): o cabeçalho já tem "+ Novo grupo" — um EmptyState
           com CTA própria embaixo duplicava a mesma ação, mesmo padrão já
           corrigido antes em (staff)/retiradas/page.tsx. */}
-      {groups.map((group) => (
-        <Card key={group.id}>
-          <UpdateGroupForm groupId={group.id} group={group} />
+      <SortableList
+        ariaLabel="Grupos de adicionais"
+        onReorder={reorderModifierGroups.bind(null, productId)}
+        items={groups.map((group) => ({
+          id: group.id,
+          label: group.name,
+          content: (
+            <Card>
+              <UpdateGroupForm groupId={group.id} group={group} />
 
-          <table className="mt-4 w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-line">
-                <th className="py-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
-                  Adicional
-                </th>
-                <th className="py-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
-                  Valor
-                </th>
-                <th className="py-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
-                  Ativo
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {group.modifiers.map((modifier) => (
-                <tr key={modifier.id} className="border-b border-line/60 last:border-b-0">
-                  <td colSpan={3} className="py-2">
-                    <UpdateModifierForm
-                      modifierId={modifier.id}
-                      modifier={{
-                        name: modifier.name,
-                        priceDelta: modifier.priceDelta.toString(),
-                        active: modifier.active,
-                      }}
-                    />
-                  </td>
-                </tr>
-              ))}
-              {group.modifiers.length === 0 && (
-                <tr>
-                  <td colSpan={3} className="py-2 text-muted">
-                    Nenhum adicional neste grupo ainda.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+              <div className="mt-4 flex flex-col gap-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
+                  Adicionais
+                </h3>
+                <SortableList
+                  ariaLabel={`Adicionais do grupo ${group.name}`}
+                  emptyMessage="Nenhum adicional neste grupo ainda."
+                  onReorder={reorderModifiers.bind(null, group.id)}
+                  items={group.modifiers.map((modifier) => ({
+                    id: modifier.id,
+                    label: modifier.name,
+                    content: (
+                      <UpdateModifierForm
+                        modifierId={modifier.id}
+                        modifier={{
+                          name: modifier.name,
+                          priceDelta: modifier.priceDelta.toString(),
+                          active: modifier.active,
+                        }}
+                      />
+                    ),
+                  }))}
+                />
+              </div>
 
-          <CreateModifierForm groupId={group.id} />
-        </Card>
-      ))}
+              <CreateModifierForm groupId={group.id} />
+            </Card>
+          ),
+        }))}
+      />
     </div>
   );
 }

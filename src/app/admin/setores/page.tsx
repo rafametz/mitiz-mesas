@@ -4,9 +4,9 @@ import { getCurrentRestaurant } from "@/application/restaurant/get-current-resta
 import { CheckboxField, TextField } from "@/components/form/field";
 import { SubmitButton } from "@/components/form/submit-button";
 import { PageHeader } from "@/components/ui/card";
-import { CardList, CardListField, CardListRow, Table, Td, Th, Tr } from "@/components/ui/table";
+import { SortableList } from "@/components/ui/sortable-list";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { createSector } from "./actions";
+import { createSector, reorderSectors } from "./actions";
 
 export default async function SetoresPage() {
   const restaurant = await getCurrentRestaurant();
@@ -19,89 +19,40 @@ export default async function SetoresPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         title="Setores de produção"
-        subtitle="Cozinha, Parrilla, Bar, Caixa, Sem impressão etc. (CLAUDE.md seção 6)."
+        subtitle="Cozinha, Parrilla, Bar, Caixa, Sem impressão etc. Arraste ou use as setas para mudar a ordem."
       />
 
-      <Table>
-        <thead>
-          <Tr>
-            <Th>Nome</Th>
-            <Th>Imprime?</Th>
-            <Th>Ordem</Th>
-            <Th>Ativo</Th>
-            <Th />
-          </Tr>
-        </thead>
-        <tbody>
-          {sectors.map((sector) => (
-            <Tr key={sector.id}>
-              <Td>{sector.name}</Td>
-              <Td>
-                <StatusBadge tone={sector.hasPrinting ? "free" : "muted"}>
-                  {sector.hasPrinting ? "Sim" : "Não"}
-                </StatusBadge>
-              </Td>
-              <Td>{sector.sortOrder}</Td>
-              <Td>
-                <StatusBadge tone={sector.active ? "free" : "muted"}>
-                  {sector.active ? "Ativo" : "Inativo"}
-                </StatusBadge>
-              </Td>
-              <Td>
-                <Link
-                  href={`/admin/setores/${sector.id}/editar`}
-                  className="font-medium text-wine underline"
-                >
-                  Editar
-                </Link>
-              </Td>
-            </Tr>
-          ))}
-          {sectors.length === 0 && (
-            <Tr>
-              <Td colSpan={5} className="text-muted">
-                Nenhum setor cadastrado ainda.
-              </Td>
-            </Tr>
-          )}
-        </tbody>
-      </Table>
-
-      <CardList>
-        {sectors.map((sector) => (
-          <CardListRow key={sector.id}>
-            <div className="flex items-center justify-between gap-2">
+      <SortableList
+        ariaLabel="Setores de produção"
+        emptyMessage="Nenhum setor cadastrado ainda."
+        onReorder={reorderSectors}
+        items={sectors.map((sector) => ({
+          id: sector.id,
+          label: sector.name,
+          content: (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="font-semibold text-ink">{sector.name}</span>
+              <StatusBadge tone={sector.hasPrinting ? "free" : "muted"}>
+                {sector.hasPrinting ? "Imprime" : "Sem impressão"}
+              </StatusBadge>
+              <StatusBadge tone={sector.active ? "free" : "muted"}>
+                {sector.active ? "Ativo" : "Inativo"}
+              </StatusBadge>
               <Link
                 href={`/admin/setores/${sector.id}/editar`}
-                className="text-xs font-medium text-wine underline"
+                className="ml-auto text-sm font-medium text-wine underline"
               >
                 Editar
               </Link>
             </div>
-            <CardListField label="Imprime?">
-              <StatusBadge tone={sector.hasPrinting ? "free" : "muted"}>
-                {sector.hasPrinting ? "Sim" : "Não"}
-              </StatusBadge>
-            </CardListField>
-            <CardListField label="Ordem">{sector.sortOrder}</CardListField>
-            <CardListField label="Ativo">
-              <StatusBadge tone={sector.active ? "free" : "muted"}>
-                {sector.active ? "Ativo" : "Inativo"}
-              </StatusBadge>
-            </CardListField>
-          </CardListRow>
-        ))}
-        {sectors.length === 0 && (
-          <p className="text-sm text-muted">Nenhum setor cadastrado ainda.</p>
-        )}
-      </CardList>
+          ),
+        }))}
+      />
 
       <div className="border-t border-line pt-6">
         <h2 className="mb-3 text-base font-semibold text-ink">Novo setor</h2>
         <form action={createSector} className="flex max-w-sm flex-col gap-4">
           <TextField label="Nome" name="name" required maxLength={80} />
-          <TextField label="Ordem de exibição" name="sortOrder" type="number" defaultValue={0} />
           <CheckboxField label="Gera impressão" name="hasPrinting" defaultChecked />
           <CheckboxField label="Ativo" name="active" defaultChecked />
           <SubmitButton>Criar setor</SubmitButton>

@@ -35,7 +35,7 @@ type IconButtonAsLink = CommonProps &
 
 export function IconButton(props: IconButtonAsButton | IconButtonAsLink) {
   const { label, icon: Icon, size = "sm", className = "", ...rest } = props;
-  const classes = `inline-flex shrink-0 items-center justify-center rounded-control-sm text-muted transition-colors hover:bg-ink/5 hover:text-ink ${SIZE_CLASS[size]} ${className}`;
+  const classes = `inline-flex shrink-0 items-center justify-center rounded-control-sm text-muted transition-colors hover:bg-ink/5 hover:text-ink disabled:pointer-events-none disabled:opacity-40 ${SIZE_CLASS[size]} ${className}`;
 
   if ("href" in props && props.href !== undefined) {
     const { href, ...anchorRest } = rest as Omit<IconButtonAsLink, keyof CommonProps>;

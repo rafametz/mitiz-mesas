@@ -37,12 +37,12 @@ async function createCategoryAndSector(page: Page, suffix: string) {
   // Escopado por <tr>: /admin/setores e /admin/categorias têm um CardList
   // escondido (md:hidden) com o mesmo texto desde a Fase 10 do plano de
   // modernização — getByText sem escopo bate nos dois.
-  await expect(page.locator("tr", { hasText: sectorName })).toBeVisible({ timeout: NAV_TIMEOUT });
+  await expect(page.getByRole("listitem").filter({ hasText: sectorName })).toBeVisible({ timeout: NAV_TIMEOUT });
 
   await page.goto("/admin/categorias");
   await page.getByLabel("Nome").fill(categoryName);
   await page.getByRole("button", { name: "Criar categoria" }).click();
-  await expect(page.locator("tr", { hasText: categoryName })).toBeVisible({
+  await expect(page.getByRole("listitem").filter({ hasText: categoryName })).toBeVisible({
     timeout: NAV_TIMEOUT,
   });
 

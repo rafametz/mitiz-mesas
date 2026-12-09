@@ -21,12 +21,6 @@ export default async function EditarRoastProdutoPage({
       <form action={updateRoastProductWithId} className="flex max-w-sm flex-col gap-4">
         <TextField label="Nome" name="name" defaultValue={product.name} required maxLength={80} />
         <TextField label="Unidade" name="unit" defaultValue={product.unit} required maxLength={20} />
-        <TextField
-          label="Ordem de exibição"
-          name="sortOrder"
-          type="number"
-          defaultValue={product.sortOrder}
-        />
         <CheckboxField label="Ativo" name="active" defaultChecked={product.active} />
         <SubmitButton>Salvar</SubmitButton>
       </form>

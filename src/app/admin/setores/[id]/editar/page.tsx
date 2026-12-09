@@ -16,12 +16,6 @@ export default async function EditarSetorPage({ params }: { params: Promise<{ id
       <h1 className="text-lg font-semibold text-ink">Editar setor</h1>
       <form action={updateSectorWithId} className="flex max-w-sm flex-col gap-4">
         <TextField label="Nome" name="name" defaultValue={sector.name} required maxLength={80} />
-        <TextField
-          label="Ordem de exibição"
-          name="sortOrder"
-          type="number"
-          defaultValue={sector.sortOrder}
-        />
         <CheckboxField
           label="Gera impressão"
           name="hasPrinting"

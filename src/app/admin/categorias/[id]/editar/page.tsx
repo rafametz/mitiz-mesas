@@ -16,12 +16,6 @@ export default async function EditarCategoriaPage({ params }: { params: Promise<
       <h1 className="text-lg font-semibold text-ink">Editar categoria</h1>
       <form action={updateCategoryWithId} className="flex max-w-sm flex-col gap-4">
         <TextField label="Nome" name="name" defaultValue={category.name} required maxLength={80} />
-        <TextField
-          label="Ordem de exibição"
-          name="sortOrder"
-          type="number"
-          defaultValue={category.sortOrder}
-        />
         <CheckboxField label="Ativa" name="active" defaultChecked={category.active} />
         <CheckboxField
           label="Mostrar produtos no novo pedido (mesas e retiradas)"
