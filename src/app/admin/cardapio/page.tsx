@@ -92,21 +92,35 @@ export default async function CardapioAdminPage() {
                 <ul className="divide-y divide-line">
                   {category.products.map((product) => (
                     <li key={product.id} className="flex flex-wrap items-center gap-3 py-3">
-                      {product.imageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={product.imageUrl}
-                          alt=""
-                          className="h-14 w-14 rounded-control-sm object-cover"
-                        />
-                      ) : (
-                        <span className="flex h-14 w-14 items-center justify-center rounded-control-sm bg-bg text-muted">
-                          <ImageOff className="h-5 w-5" aria-hidden />
-                        </span>
-                      )}
+                      {/* A foto repete o link do nome: fora da ordem de Tab e
+                          escondida de leitor de tela para não duplicar. */}
+                      <Link
+                        href={`/admin/cardapio/${product.id}`}
+                        tabIndex={-1}
+                        aria-hidden="true"
+                        className="shrink-0 rounded-control-sm"
+                      >
+                        {product.imageUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={product.imageUrl}
+                            alt=""
+                            className="h-14 w-14 rounded-control-sm object-cover"
+                          />
+                        ) : (
+                          <span className="flex h-14 w-14 items-center justify-center rounded-control-sm bg-bg text-muted">
+                            <ImageOff className="h-5 w-5" aria-hidden />
+                          </span>
+                        )}
+                      </Link>
 
                       <div className="min-w-0 flex-1 basis-40">
-                        <p className="font-semibold text-ink">{product.name}</p>
+                        <Link
+                          href={`/admin/cardapio/${product.id}`}
+                          className="font-semibold text-ink hover:text-wine hover:underline"
+                        >
+                          {product.name}
+                        </Link>
                         <p className="tabular text-sm text-muted">
                           {formatBRL(product.price)}
                           {!product.available && " · Esgotado"}

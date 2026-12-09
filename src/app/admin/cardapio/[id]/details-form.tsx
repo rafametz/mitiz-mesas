@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { CheckboxField, TextAreaField } from "@/components/form/field";
 import { SubmitButton } from "@/components/form/submit-button";
 import { useToast } from "@/components/ui/toast";
@@ -19,12 +20,23 @@ export function DetailsForm({
   onlineVisible: boolean;
   onlineHighlight: boolean;
 }) {
+  const router = useRouter();
   const { showToast } = useToast();
-  const [state, formAction] = useActionState(saveMenuDetails.bind(null, productId), initialState);
+  const [state, formAction, isPending] = useActionState(
+    saveMenuDetails.bind(null, productId),
+    initialState,
+  );
 
+  // Salvou: confirma e volta para a listagem do cardápio.
+  const wasPending = useRef(false);
   useEffect(() => {
-    if (state.success) showToast("Cardápio atualizado.");
-  }, [state, showToast]);
+    if (wasPending.current && !isPending && state.success) {
+      showToast("Salvo com sucesso.");
+      router.push("/admin/cardapio");
+    }
+    wasPending.current = isPending;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPending, state.success]);
 
   return (
     // `key` remonta o formulário quando o servidor devolve valores novos, já
