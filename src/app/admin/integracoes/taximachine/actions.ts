@@ -2,7 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/application/auth/get-current-user";
-import { setIntegrationEnabled } from "@/application/integrations/integration-settings";
+import {
+  MAX_DISPATCH_DELAY_MINUTES,
+  setDispatchDelay,
+  setIntegrationEnabled,
+} from "@/application/integrations/integration-settings";
 import { getCompany } from "@/application/integrations/taximachine/client";
 import {
   getTaxiMachineConfig,
@@ -63,4 +67,29 @@ export async function testTaxiMachine(): Promise<TestState> {
       message: error instanceof Error ? error.message : "Não foi possível conectar.",
     };
   }
+}
+
+export type DelayState = { error: string | null; success?: boolean };
+
+export async function saveDispatchDelay(
+  _previous: DelayState,
+  formData: FormData,
+): Promise<DelayState> {
+  const user = await requirePermission(PERMISSIONS.ADMIN_MANAGE);
+  const restaurant = await getCurrentRestaurant();
+  const raw = String(formData.get("minutes") ?? "").trim();
+  const minutes = Number(raw);
+  if (!raw || !Number.isInteger(minutes) || minutes < 0 || minutes > MAX_DISPATCH_DELAY_MINUTES) {
+    return {
+      error: `Informe um número inteiro de minutos entre 0 e ${MAX_DISPATCH_DELAY_MINUTES}.`,
+    };
+  }
+  await setDispatchDelay({
+    restaurantId: restaurant.id,
+    provider: "TAXIMACHINE",
+    minutes,
+    userId: user.id,
+  });
+  revalidatePath("/admin/integracoes/taximachine");
+  return { error: null, success: true };
 }

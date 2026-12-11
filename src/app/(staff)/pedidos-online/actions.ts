@@ -9,7 +9,7 @@ import {
   HandleOnlineOrderError,
   rejectOnlineOrder,
 } from "@/application/menu/handle-online-order";
-import { dispatchCourier } from "@/application/delivery/dispatch-courier";
+import { callCourierNow } from "@/application/delivery/dispatch-courier";
 import { CreateOrderError } from "@/application/order/create-order";
 import { getCurrentRestaurant } from "@/application/restaurant/get-current-restaurant";
 import { PERMISSIONS } from "@/domain/auth/permissions";
@@ -66,14 +66,15 @@ export async function advanceAction(
   );
 }
 
-// Botão "Chamar motoboy" / "Tentar de novo" no card. Se a integração falhar,
+// Botão "Chamar motoboy agora" no card: chama na hora, ou antecipa um
+// motoboy agendado (cancela o agendamento e chama na hora). Se a integração falhar,
 // o motivo volta para a tela, sem afetar o andamento do pedido.
 export async function dispatchCourierAction(
   onlineOrderId: string,
 ): Promise<OnlineOrderActionState> {
   const user = await requirePermission(PERMISSIONS.ORDERS_CREATE);
   const restaurant = await getCurrentRestaurant();
-  const result = await dispatchCourier({
+  const result = await callCourierNow({
     onlineOrderId,
     restaurantId: restaurant.id,
     userId: user.id,

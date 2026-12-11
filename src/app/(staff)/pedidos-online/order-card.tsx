@@ -162,6 +162,8 @@ export function OrderCard({
           orderId={order.id}
           enabled={courierEnabled}
           requestId={order.courierRequestId}
+          scheduledFor={order.courierScheduledFor}
+          now={now}
           error={order.courierError}
         />
       )}

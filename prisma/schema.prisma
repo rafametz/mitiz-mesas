@@ -1400,13 +1400,15 @@ model OnlineStoreSettings {
 // Liga/desliga de cada integração externa (ex.: TAXIMACHINE). Sem linha =
 // desligada. As credenciais NUNCA ficam aqui: vêm das variáveis de ambiente.
 model IntegrationSetting {
-  id           String   @id @default(cuid())
-  restaurantId String
-  provider     String
-  enabled      Boolean  @default(false)
-  updatedById  String?
-  createdAt    DateTime @default(now()) @db.Timestamptz(6)
-  updatedAt    DateTime @updatedAt @db.Timestamptz(6)
+  id                   String   @id @default(cuid())
+  restaurantId         String
+  provider             String
+  enabled              Boolean  @default(false)
+  // Entregas: minutos entre o aceite e a chegada do motoboy (0 = na hora).
+  dispatchDelayMinutes Int      @default(30)
+  updatedById          String?
+  createdAt            DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime @updatedAt @db.Timestamptz(6)
 
   restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
 
@@ -1460,6 +1462,8 @@ model OnlineOrder {
   // chave de idempotência, então ele é o que impede abrir duas corridas.
   courierRequestId    String?
   courierDispatchedAt DateTime? @db.Timestamptz(6)
+  // Horário agendado na TaxiMachine (null = chamado para agora).
+  courierScheduledFor DateTime? @db.Timestamptz(6)
   courierError        String?
   // Trava curta enquanto a chamada está em andamento (evita duplo envio).
   courierClaimedAt    DateTime? @db.Timestamptz(6)

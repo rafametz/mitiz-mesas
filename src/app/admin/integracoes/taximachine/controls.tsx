@@ -1,9 +1,18 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { TextField } from "@/components/form/field";
+import { SubmitButton } from "@/components/form/submit-button";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
-import { testTaxiMachine, toggleTaxiMachine, type TestState, type ToggleState } from "./actions";
+import {
+  saveDispatchDelay,
+  testTaxiMachine,
+  toggleTaxiMachine,
+  type DelayState,
+  type TestState,
+  type ToggleState,
+} from "./actions";
 
 export function ToggleForm({ enabled }: { enabled: boolean }) {
   const { showToast } = useToast();
@@ -61,5 +70,43 @@ export function TestConnection() {
         </p>
       )}
     </div>
+  );
+}
+
+export function DelayForm({ minutes, max }: { minutes: number; max: number }) {
+  const { showToast } = useToast();
+  const [state, formAction, isPending] = useActionState(saveDispatchDelay, {
+    error: null,
+  } as DelayState);
+  const wasPending = useRef(false);
+  useEffect(() => {
+    if (wasPending.current && !isPending && state.success) showToast("Salvo com sucesso.");
+    wasPending.current = isPending;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPending, state.success]);
+
+  return (
+    <form action={formAction} className="flex flex-col gap-3">
+      <TextField
+        label="Tempo até o motoboy chegar (minutos)"
+        name="minutes"
+        type="number"
+        inputMode="numeric"
+        min={0}
+        max={max}
+        step={1}
+        required
+        defaultValue={minutes}
+        hint="Ao aceitar um pedido de entrega, o motoboy é agendado para daqui a esse tempo. Use 0 para chamar na hora."
+      />
+      {state.error && (
+        <p role="alert" className="text-sm text-wine">
+          {state.error}
+        </p>
+      )}
+      <SubmitButton variant="outline" pendingLabel="Salvando...">
+        Salvar tempo
+      </SubmitButton>
+    </form>
   );
 }

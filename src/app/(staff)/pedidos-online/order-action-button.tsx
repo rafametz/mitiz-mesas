@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, type ButtonVariant } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import type { OnlineOrderActionState } from "./actions";
 
@@ -12,11 +12,13 @@ export function OrderActionButton({
   label,
   pendingLabel,
   successMessage,
+  variant = "primary",
 }: {
   action: () => Promise<OnlineOrderActionState>;
   label: string;
   pendingLabel: string;
   successMessage: string;
+  variant?: ButtonVariant;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -37,7 +39,7 @@ export function OrderActionButton({
 
   return (
     <div className="flex flex-1 flex-col gap-1">
-      <Button className="w-full" onClick={run} disabled={isPending}>
+      <Button className="w-full" variant={variant} onClick={run} disabled={isPending}>
         {isPending ? pendingLabel : label}
       </Button>
       {error && (

@@ -132,13 +132,15 @@ export async function acceptOnlineOrder(actor: Actor) {
       if (result) {
         await dispatchOrderEffects(result);
         await notify(actor.restaurantId);
-        // Chama o motoboy depois da resposta: o aceite nunca espera nem falha
-        // por causa da integração (desligada, sem credencial ou fora do ar).
+        // Agenda o motoboy pelo tempo de preparo depois da resposta: o aceite
+        // nunca espera nem falha por causa da integração (desligada, sem
+        // credencial ou fora do ar).
         await runAfterResponse(async () => {
           await dispatchCourier({
             onlineOrderId: actor.onlineOrderId,
             restaurantId: actor.restaurantId,
             userId: actor.userId,
+            when: "SCHEDULED",
           });
         });
       }

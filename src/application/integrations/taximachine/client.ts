@@ -106,6 +106,23 @@ export async function openDelivery(
   throw describeFailure(status, json);
 }
 
+/** Cancela uma solicitação programada que ainda não virou corrida. */
+export async function cancelScheduledDelivery(
+  config: TaxiMachineConfig,
+  requestId: string,
+): Promise<void> {
+  const { status, json } = await call(
+    config,
+    "POST",
+    `${config.baseUrlV2}/entregas/programadas/${encodeURIComponent(requestId)}/cancelar`,
+  );
+  if (status === 200 && json.success) return;
+  if (status === 200 || status >= 500) {
+    throw new CourierApiError("Não deu para confirmar o cancelamento do agendamento.", true);
+  }
+  throw describeFailure(status, json);
+}
+
 export type CompanyInfo = { name: string; active: boolean; lat?: number; lng?: number };
 
 /** Consulta só de leitura: valida credenciais e devolve dados da conta. */

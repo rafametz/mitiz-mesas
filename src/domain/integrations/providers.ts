@@ -5,7 +5,7 @@ export const INTEGRATION_PROVIDERS = [
     id: "TAXIMACHINE",
     slug: "taximachine",
     name: "TaxiMachine",
-    description: "Chama o motoboy automaticamente ao aceitar um pedido online de entrega.",
+    description: "Agenda o motoboy automaticamente ao aceitar um pedido online de entrega.",
   },
 ] as const;
 

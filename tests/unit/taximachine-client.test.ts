@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CourierApiError, openDelivery } from "@/application/integrations/taximachine/client";
+import {
+  cancelScheduledDelivery,
+  CourierApiError,
+  openDelivery,
+} from "@/application/integrations/taximachine/client";
 import type { TaxiMachineConfig } from "@/application/integrations/taximachine/config";
 import { buildCourierRequest } from "@/domain/delivery/courier-request";
 
@@ -76,5 +80,27 @@ describe("openDelivery", () => {
   it("falha de rede ou tempo esgotado: ambíguo", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("timeout")));
     await expect(openDelivery(config, body)).rejects.toMatchObject({ ambiguous: true });
+  });
+});
+
+describe("cancelScheduledDelivery", () => {
+  it("cancela pela rota de programadas", async () => {
+    const fn = mockFetch(200, { success: true, data: { id_mch_programada: "70172615" } });
+    await expect(cancelScheduledDelivery(config, "70172615")).resolves.toBeUndefined();
+    const [url, init] = fn.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(
+      "https://api.example.test/api/v2/integracao/entregas/programadas/70172615/cancelar",
+    );
+    expect(init.method).toBe("POST");
+  });
+
+  it("recusa (ex.: já virou corrida): não é ambíguo", async () => {
+    mockFetch(400, { success: false, errors: [{ message: "Programada não encontrada" }] });
+    await expect(cancelScheduledDelivery(config, "1")).rejects.toMatchObject({ ambiguous: false });
+  });
+
+  it("sem resposta: ambíguo", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("timeout")));
+    await expect(cancelScheduledDelivery(config, "1")).rejects.toMatchObject({ ambiguous: true });
   });
 });
